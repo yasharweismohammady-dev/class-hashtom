@@ -611,8 +611,33 @@
             font-weight: 700;
         }
 
+        .audio-engine-inner {
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .audio-peers-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .audio-peer-chip {
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #a7f3d0;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
         #jitsi-share-mount { width: 100%; height: 360px; background: #030712; }
-        #jitsi-audio-mount { width: 100%; height: 120px; background: #070e1f; }
 
         .participants-grid {
             display: grid;
@@ -957,7 +982,7 @@
                 <strong id="active-room-title" style="font-size: 1.05rem;">عنوان کلاس</strong>
                 <span id="active-room-target" class="room-badge">کلاس هشتم</span>
                 <span id="active-room-capacity" class="capacity-badge">ظرفیت: ۱ / ۸۰ نفر</span>
-                <span id="audio-stream-status" class="audio-live-pill">🔊 پخش زنده صوت آماده</span>
+                <span id="audio-stream-status" class="audio-live-pill">🔊 موتور صوتی مستقیم WebRTC آماده</span>
             </div>
             <button type="button" class="logout-btn" onclick="leaveRoom()">خروج از کلاس</button>
         </header>
@@ -993,10 +1018,17 @@
 
                 <div id="audio-bridge-box" class="audio-bridge-box hidden">
                     <div class="screenshare-bar">
-                        <span>🔊 کانال صوتی زنده کلاس</span>
+                        <span>🔊 پخش زنده صدای کلاس (اتصال مستقیم WebRTC بدون نیاز به صفحه Join)</span>
                         <button type="button" class="mini-btn mini-dismiss" onclick="closeAudioBridge()">بستن کادر صوت</button>
                     </div>
-                    <div id="jitsi-audio-mount"></div>
+                    <div class="audio-engine-inner">
+                        <div>
+                            <div id="webrtc-audio-state" style="font-size: 0.88rem; font-weight: 700; color: #6ee7b7;">بلندگو فعال شد و آماده دریافت صدای اعضای کلاس است.</div>
+                            <div id="webrtc-peers-list" class="audio-peers-list"></div>
+                        </div>
+                        <button type="button" class="mini-btn mini-allow" onclick="toggleMic()">تغییر وضعیت میکروفون</button>
+                    </div>
+                    <div id="remote-audio-streams" class="hidden"></div>
                 </div>
 
                 <div id="screenshare-box" class="screenshare-box hidden">
@@ -1049,9 +1081,9 @@
         const SUPABASE_TABLE = "site_store";
 
         const STORAGE_KEYS = {
-            ROOMS: "hesami_8th_rooms_sb_v1",
-            LOGS: "hesami_8th_attendance_logs_sb_v1",
-            SESSION: "hesami_8th_current_session_sb_v1"
+            ROOMS: "hesami_8th_rooms_sb_v2",
+            LOGS: "hesami_8th_attendance_logs_sb_v2",
+            SESSION: "hesami_8th_current_session_sb_v2"
         };
 
         const PASSWORDS = {
@@ -1060,6 +1092,12 @@
         };
 
         const MAX_ROOM_CAPACITY = 80;
+        const RTC_CONFIG = {
+            iceServers: [
+                { urls: "stun:stun.l.google.com:19302" },
+                { urls: "stun:stun1.l.google.com:19302" }
+            ]
+        };
 
         let selectedRole = "student";
         let selectedClass = "801";
@@ -1072,13 +1110,17 @@
         let shareActive = false;
         let audioBridgeActive = false;
         let jitsiApi = null;
-        let jitsiAudioApi = null;
 
         let localStream = null;
         let audioCtx = null;
         let analyser = null;
         let speakingCheckTimer = null;
         let isCurrentlySpeaking = false;
+
+        /* موتور صوتی مستقیم WebRTC Peer-to-Peer */
+        let peerConnections = {};
+        let processedSignalIds = new Set();
+        let roomBroadcastChannel = null;
 
         let heartbeatTimer = null;
         let syncPollingTimer = null;
@@ -1116,7 +1158,6 @@
             };
         }
 
-        /* ================= توابع هماهنگی با جدول site_store در Supabase ================= */
         async function dbGet(key) {
             if (!hasValidSupabaseConfig()) return null;
             try {
@@ -1293,11 +1334,13 @@
             if (currentRoomId) {
                 const roomState = await dbGet(`roomStates/${currentRoomId}`);
                 if (roomState && typeof roomState === "object") {
-                    localStorage.setItem(`hesami_room_state_${currentRoomId}`, JSON.stringify(roomState));
+                    localStorage.setItem(getRoomStateKey(currentRoomId), JSON.stringify(roomState));
                 }
                 renderRoomParticipants();
                 renderRaiseHandQueue();
                 renderChatMessages();
+                renderAudioBridgeStatus();
+                await pollWebRTCSignals();
                 if (boardOpen) {
                     await syncBlackboardFromCloud();
                 }
@@ -1507,6 +1550,7 @@
             saveRooms(rooms);
             dbPut(`roomStates/${roomId}`, null);
             dbPut(`boards/${roomId}`, null);
+            dbPut(`audioSignals/${roomId}`, null);
             renderRoomsList();
         }
 
@@ -1627,6 +1671,11 @@
         function saveRoomState(roomId, state) {
             localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(state));
             dbPut(`roomStates/${roomId}`, state);
+            if (roomBroadcastChannel) {
+                try {
+                    roomBroadcastChannel.postMessage({ type: "roomStateUpdate", roomId, state });
+                } catch (e) {}
+            }
         }
 
         function pruneInactiveParticipants(state) {
@@ -1663,6 +1712,25 @@
             audioBridgeActive = false;
             boardOpen = false;
             lastRenderedBoardHash = "";
+            processedSignalIds.clear();
+
+            if (roomBroadcastChannel) {
+                try { roomBroadcastChannel.close(); } catch (e) {}
+            }
+            if (typeof BroadcastChannel !== "undefined") {
+                roomBroadcastChannel = new BroadcastChannel(`hesami_webrtc_audio_${roomId}`);
+                roomBroadcastChannel.onmessage = (ev) => {
+                    if (ev.data && ev.data.type === "roomStateUpdate" && ev.data.roomId === currentRoomId) {
+                        localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(ev.data.state));
+                        renderRoomParticipants();
+                        renderRaiseHandQueue();
+                        renderChatMessages();
+                        renderAudioBridgeStatus();
+                    } else if (ev.data && ev.data.type === "rtcSignal" && ev.data.roomId === currentRoomId) {
+                        handleIncomingRTCSignal(ev.data.signal);
+                    }
+                };
+            }
 
             state.participants[currentUser.id] = {
                 id: currentUser.id,
@@ -1715,9 +1783,10 @@
             renderRoomParticipants();
             renderRaiseHandQueue();
             renderChatMessages();
+            renderAudioBridgeStatus();
             initBlackboardCanvas();
 
-            heartbeatTimer = setInterval(sendParticipantHeartbeat, 5000);
+            heartbeatTimer = setInterval(sendParticipantHeartbeat, 4000);
         }
 
         function sendParticipantHeartbeat() {
@@ -1732,14 +1801,153 @@
             }
             renderRoomParticipants();
             renderRaiseHandQueue();
+            renderAudioBridgeStatus();
         }
 
-        /* ================= کانال صوتی کلاس ================= */
+        /* ================= پخش زنده صوت مستقیم WebRTC (بدون صفحه Join) ================= */
+        async function sendRTCSignal(signal) {
+            if (!currentRoomId || !currentUser) return;
+            const payload = {
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                from: currentUser.id,
+                fromName: currentUser.fullName,
+                createdAt: Date.now(),
+                ...signal
+            };
+            processedSignalIds.add(payload.id);
+
+            if (roomBroadcastChannel) {
+                try {
+                    roomBroadcastChannel.postMessage({ type: "rtcSignal", roomId: currentRoomId, signal: payload });
+                } catch (e) {}
+            }
+
+            if (hasValidSupabaseConfig()) {
+                const existing = await dbGet(`audioSignals/${currentRoomId}`);
+                const list = Array.isArray(existing) ? existing.filter(s => Date.now() - (s.createdAt || 0) < 35000) : [];
+                list.push(payload);
+                await dbPut(`audioSignals/${currentRoomId}`, list.slice(-60));
+            }
+        }
+
+        async function pollWebRTCSignals() {
+            if (!currentRoomId || !currentUser || !hasValidSupabaseConfig()) return;
+            const list = await dbGet(`audioSignals/${currentRoomId}`);
+            if (!Array.isArray(list)) return;
+            for (const sig of list) {
+                if (!sig || !sig.id || processedSignalIds.has(sig.id)) continue;
+                processedSignalIds.add(sig.id);
+                await handleIncomingRTCSignal(sig);
+            }
+        }
+
+        function ensurePeerConnection(remoteUserId) {
+            if (peerConnections[remoteUserId]) {
+                return peerConnections[remoteUserId];
+            }
+            const pc = new RTCPeerConnection(RTC_CONFIG);
+            peerConnections[remoteUserId] = pc;
+
+            if (localStream) {
+                localStream.getAudioTracks().forEach(track => {
+                    pc.addTrack(track, localStream);
+                });
+            }
+
+            pc.onicecandidate = (event) => {
+                if (event.candidate) {
+                    sendRTCSignal({
+                        kind: "ice",
+                        to: remoteUserId,
+                        candidate: event.candidate
+                    });
+                }
+            };
+
+            pc.ontrack = (event) => {
+                const container = document.getElementById("remote-audio-streams");
+                if (!container) return;
+                let audioEl = document.getElementById(`remote_audio_${remoteUserId}`);
+                if (!audioEl) {
+                    audioEl = document.createElement("audio");
+                    audioEl.id = `remote_audio_${remoteUserId}`;
+                    audioEl.autoplay = true;
+                    audioEl.playsInline = true;
+                    container.appendChild(audioEl);
+                }
+                audioEl.srcObject = event.streams[0];
+                audioEl.play().catch(() => {});
+            };
+
+            return pc;
+        }
+
+        async function initiateWebRTCCallsToPeers() {
+            if (!currentRoomId || !currentUser || !localStream) return;
+            const state = getRoomState(currentRoomId);
+            const peerIds = Object.keys(state.participants || {}).filter(id => id !== currentUser.id);
+            for (const peerId of peerIds) {
+                const pc = ensurePeerConnection(peerId);
+                localStream.getAudioTracks().forEach(track => {
+                    const alreadyAdded = pc.getSenders().some(s => s.track && s.track.kind === "audio");
+                    if (!alreadyAdded) pc.addTrack(track, localStream);
+                });
+                const offer = await pc.createOffer();
+                await pc.setLocalDescription(offer);
+                await sendRTCSignal({
+                    kind: "offer",
+                    to: peerId,
+                    sdp: offer
+                });
+            }
+        }
+
+        async function handleIncomingRTCSignal(sig) {
+            if (!sig || !currentUser || sig.from === currentUser.id) return;
+            if (sig.to && sig.to !== currentUser.id) return;
+
+            if (sig.kind === "offer" && sig.sdp) {
+                const pc = ensurePeerConnection(sig.from);
+                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+                if (localStream) {
+                    localStream.getAudioTracks().forEach(track => {
+                        const alreadyAdded = pc.getSenders().some(s => s.track && s.track.kind === "audio");
+                        if (!alreadyAdded) pc.addTrack(track, localStream);
+                    });
+                }
+                const answer = await pc.createAnswer();
+                await pc.setLocalDescription(answer);
+                await sendRTCSignal({
+                    kind: "answer",
+                    to: sig.from,
+                    sdp: answer
+                });
+            } else if (sig.kind === "answer" && sig.sdp) {
+                const pc = peerConnections[sig.from];
+                if (pc) {
+                    await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+                }
+            } else if (sig.kind === "ice" && sig.candidate) {
+                const pc = ensurePeerConnection(sig.from);
+                try {
+                    await pc.addIceCandidate(new RTCIceCandidate(sig.candidate));
+                } catch (e) {}
+            }
+        }
+
+        function cleanupWebRTCConnections() {
+            Object.keys(peerConnections).forEach(uid => {
+                try { peerConnections[uid].close(); } catch (e) {}
+                delete peerConnections[uid];
+            });
+            const container = document.getElementById("remote-audio-streams");
+            if (container) container.innerHTML = "";
+        }
+
         function openAudioBridge() {
             if (!currentRoomId || !currentUser) return;
-            const box = document.getElementById("audio-bridge-box");
-            const mount = document.getElementById("jitsi-audio-mount");
-            box.classList.remove("hidden");
+            audioBridgeActive = true;
+            document.getElementById("audio-bridge-box").classList.remove("hidden");
 
             try {
                 const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1747,43 +1955,39 @@
                     if (!audioCtx) audioCtx = new Ctx();
                     if (audioCtx.state === "suspended") audioCtx.resume();
                 }
+                document.querySelectorAll("#remote-audio-streams audio").forEach(a => {
+                    a.play().catch(() => {});
+                });
             } catch (e) {}
 
-            if (!audioBridgeActive && typeof JitsiMeetExternalAPI !== "undefined") {
-                audioBridgeActive = true;
-                mount.innerHTML = "";
-                const roomSlug = `HessamiEighth_${currentRoomId.replace(/[^a-zA-Z0-9]/g, "")}`;
-                jitsiAudioApi = new JitsiMeetExternalAPI("meet.jit.si", {
-                    roomName: roomSlug,
-                    width: "100%",
-                    height: 120,
-                    parentNode: mount,
-                    userInfo: { displayName: currentUser.fullName },
-                    configOverwrite: {
-                        prejoinPageEnabled: false,
-                        startWithAudioMuted: !micEnabled,
-                        startWithVideoMuted: true,
-                        disableDeepLinking: true
-                    },
-                    interfaceConfigOverwrite: {
-                        TOOLBAR_BUTTONS: ["microphone", "hangup"]
-                    }
-                });
-            }
-
             const statusEl = document.getElementById("audio-stream-status");
-            if (statusEl) statusEl.textContent = "🔊 کانال صوتی فعال است";
+            if (statusEl) statusEl.textContent = "🔊 بلندگو و پخش زنده فعال است";
+            renderAudioBridgeStatus();
+            initiateWebRTCCallsToPeers();
         }
 
         function closeAudioBridge() {
             audioBridgeActive = false;
-            if (jitsiAudioApi) {
-                try { jitsiAudioApi.dispose(); } catch (e) {}
-                jitsiAudioApi = null;
-            }
-            const mount = document.getElementById("jitsi-audio-mount");
-            if (mount) mount.innerHTML = "";
             document.getElementById("audio-bridge-box").classList.add("hidden");
+        }
+
+        function renderAudioBridgeStatus() {
+            if (!currentRoomId) return;
+            const state = getRoomState(currentRoomId);
+            const list = Object.values(state.participants || {});
+            const peersEl = document.getElementById("webrtc-peers-list");
+            const stateTextEl = document.getElementById("webrtc-audio-state");
+            if (!peersEl || !stateTextEl) return;
+
+            stateTextEl.textContent = micEnabled
+                ? "میکروفون شما باز است و صدای شما برای اعضای حاضر در کلاس پخش می‌شود."
+                : "بلندگو فعال است؛ برای صحبت کردن دکمه «میکروفون» را بزنید.";
+
+            peersEl.innerHTML = list.map(p => `
+                <span class="audio-peer-chip">
+                    ${p.mic ? "🎙️" : "🔇"} ${escapeHtml(p.fullName)} (${escapeHtml(p.studentClass)})
+                </span>
+            `).join("");
         }
 
         /* ================= میکروفون و تشخیص صحبت ================= */
@@ -1795,10 +1999,8 @@
                     startVoiceActivityDetection(localStream);
                     if (!audioBridgeActive) {
                         openAudioBridge();
-                    } else if (jitsiAudioApi) {
-                        jitsiAudioApi.isAudioMuted().then(muted => {
-                            if (muted) jitsiAudioApi.executeCommand("toggleAudio");
-                        }).catch(() => {});
+                    } else {
+                        await initiateWebRTCCallsToPeers();
                     }
                 } catch (err) {
                     alert("دسترسی به میکروفون داده نشد یا مرورگر اجازه نداد.");
@@ -1807,11 +2009,7 @@
             } else {
                 micEnabled = false;
                 stopVoiceActivityDetection();
-                if (jitsiAudioApi) {
-                    jitsiAudioApi.isAudioMuted().then(muted => {
-                        if (!muted) jitsiAudioApi.executeCommand("toggleAudio");
-                    }).catch(() => {});
-                }
+                cleanupWebRTCConnections();
             }
 
             updateControlButtonsUI();
@@ -2288,7 +2486,13 @@
                 heartbeatTimer = null;
             }
             stopVoiceActivityDetection();
+            cleanupWebRTCConnections();
             closeAudioBridge();
+
+            if (roomBroadcastChannel) {
+                try { roomBroadcastChannel.close(); } catch (e) {}
+                roomBroadcastChannel = null;
+            }
 
             if (jitsiApi) {
                 jitsiApi.dispose();
@@ -2350,7 +2554,7 @@
                 .replace(/"/g, "&quot;");
         }
 
-        syncPollingTimer = setInterval(syncFromCloud, 5000);
+        syncPollingTimer = setInterval(syncFromCloud, 4000);
 
         window.addEventListener("storage", (event) => {
             if (event.key === STORAGE_KEYS.ROOMS && currentUser && !currentRoomId) {
@@ -2363,6 +2567,7 @@
                 renderRoomParticipants();
                 renderRaiseHandQueue();
                 renderChatMessages();
+                renderAudioBridgeStatus();
             }
         });
 
