@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سایت کلاس آنلاین مدرسه حسامی (کلاس هشتم)</title>
+    <script src="https://meet.jit.si/external_api.js"></script>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    <style>
+        :root {
+            --bg-0: #060b19;
+            --bg-1: #0c1428;
+            --surface: rgba(18, 28, 54, 0.82);
+            --surface-solid: #121c36;
+            --surface-elevated: #192647;
+            --border: rgba(148, 163, 184, 0.16);
+            --border-strong: rgba(96, 165, 250, 0.42);
+            --primary: #3b82f6;
+            --primary-glow: rgba(59, 130, 246, 0.35);
+            --cyan: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --purple: #a855f7;
+            --danger: #ef4444;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Vazirmatn', sans-serif;
+        }
+
+        body {
+            background:
+                radial-gradient(circle at 12% 15%, rgba(59, 130, 246, 0.22), transparent 42%),
+                radial-gradient(circle at 88% 20%, rgba(168, 85, 247, 0.18), transparent 40%),
+                radial-gradient(circle at 50% 95%, rgba(6, 182, 212, 0.14), transparent 45%),
+                var(--bg-0);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ================= صفحه ورود ================= */
+        #auth-view {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .auth-shell {
+            width: 100%;
+            max-width: 540px;
+            background: var(--surface);
+            backdrop-filter: blur(18px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 30px 70px rgba(0, 0, 0, 0.65);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-shell::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--cyan), var(--purple));
+        }
+
+        .school-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(59, 130, 246, 0.14);
+            border: 1px solid rgba(96, 165, 250, 0.3);
+            color: #93c5fd;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+
+        .welcome-title {
+            font-size: 1.38rem;
+            font-weight: 800;
+            line-height: 1.75;
+            margin-bottom: 12px;
+            color: #fff;
+        }
+
+        .only-eighth-alert {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(6, 182, 212, 0.12));
+            border: 1px solid rgba(16, 185, 129, 0.38);
+            color: #a7f3d0;
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #e2e8f0;
+            margin-bottom: 9px;
+        }
+
+        .role-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .role-card {
+            background: var(--bg-1);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 10px;
+            color: var(--muted);
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.22s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .role-card:hover {
+            border-color: var(--border-strong);
+            color: var(--text);
+            transform: translateY(-2px);
+        }
+
+        .role-card.active[data-role="student"] {
+            background: linear-gradient(160deg, rgba(59, 130, 246, 0.28), rgba(37, 99, 235, 0.14));
+            border-color: #60a5fa;
+            color: #fff;
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.24);
+        }
+
+        .role-card.active[data-role="teacher"] {
+            background: linear-gradient(160deg, rgba(245, 158, 11, 0.26), rgba(217, 119, 6, 0.12));
+            border-color: #fbbf24;
+            color: #fff;
+            box-shadow: 0 10px 25px rgba(245, 158, 11, 0.22);
+        }
+
+        .role-card.active[data-role="owner"] {
+            background: linear-gradient(160deg, rgba(168, 85, 247, 0.28), rgba(126, 34, 206, 0.14));
+            border-color: #c084fc;
+            color: #fff;
+            box-shadow: 0 10px 25px rgba(168, 85, 247, 0.25);
+        }
+
+        .role-icon {
+            font-size: 1.35rem;
+        }
+
+        .role-name {
+            font-size: 0.9rem;
+            font-weight: 800;
+        }
+
+        .role-sub {
+            font-size: 0.72rem;
+            opacity: 0.85;
+        }
+
+        .input-box {
+            margin-bottom: 18px;
+        }
+
+        .text-input, .select-input {
+            width: 100%;
+            padding: 13px 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            background: var(--bg-1);
+            color: #fff;
+            font-size: 0.96rem;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .text-input:focus, .select-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .class-two-choice {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .class-option-btn {
+            padding: 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--bg-1);
+            color: var(--muted);
+            font-size: 1.05rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .class-option-btn:hover {
+            border-color: var(--border-strong);
+            color: #fff;
+        }
+
+        .class-option-btn.active {
+            background: linear-gradient(135deg, var(--primary), var(--cyan));
+            border-color: transparent;
+            color: #fff;
+            box-shadow: 0 12px 24px rgba(6, 182, 212, 0.24);
+        }
+
+        .hint-note {
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: 7px;
+            line-height: 1.6;
+        }
+
+        .primary-btn {
+            width: 100%;
+            padding: 14px 18px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 12px 26px rgba(16, 185, 129, 0.28);
+            transition: transform 0.15s ease, filter 0.2s ease;
+        }
+
+        .primary-btn:hover {
+            filter: brightness(1.07);
+            transform: translateY(-1px);
+        }
+
+        .error-box {
+            margin-top: 14px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fecaca;
+            font-size: 0.86rem;
+            text-align: center;
+        }
+
+        /* ================= پورتال اصلی (ساخت کلاس / لیست کلاس‌ها / پنل مالک) ================= */
+        #portal-view {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .topbar {
+            background: rgba(12, 20, 40, 0.88);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+        }
+
+        .brand-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+        }
+
+        .pill {
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border: 1px solid transparent;
+        }
+
+        .pill-student {
+            background: rgba(59, 130, 246, 0.18);
+            border-color: rgba(96, 165, 250, 0.35);
+            color: #93c5fd;
+        }
+
+        .pill-teacher {
+            background: rgba(245, 158, 11, 0.18);
+            border-color: rgba(251, 191, 36, 0.4);
+            color: #fde68a;
+        }
+
+        .pill-owner {
+            background: rgba(168, 85, 247, 0.22);
+            border-color: rgba(192, 132, 252, 0.45);
+            color: #e9d5ff;
+        }
+
+        .topbar-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .btn-ghost {
+            background: var(--surface-elevated);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-ghost:hover {
+            border-color: var(--border-strong);
+        }
+
+        .btn-ghost.active-tab {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #fff;
+        }
+
+        .btn-danger-sm {
+            background: rgba(239, 68, 68, 0.18);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .portal-container {
+            width: 100%;
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 26px 20px 50px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .attendance-banner {
+            background: linear-gradient(120deg, rgba(16, 185, 129, 0.14), rgba(59, 130, 246, 0.14));
+            border: 1px solid rgba(16, 185, 129, 0.32);
+            border-radius: 18px;
+            padding: 16px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .panel-card {
+            background: var(--surface);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 22px;
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .create-class-form {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr auto;
+            gap: 12px;
+            align-items: end;
+        }
+
+        .btn-create {
+            padding: 13px 20px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, var(--primary), var(--cyan));
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.94rem;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .rooms-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 16px;
+        }
+
+        .room-card {
+            background: var(--bg-1);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .room-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--border-strong);
+        }
+
+        .room-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .room-name {
+            font-size: 1.04rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .room-meta {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 6px;
+            line-height: 1.6;
+        }
+
+        .live-badge {
+            background: rgba(16, 185, 129, 0.18);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .room-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-join-room {
+            flex: 1;
+            padding: 11px;
+            border: none;
+            border-radius: 12px;
+            background: var(--success);
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.92rem;
+            cursor: pointer;
+        }
+
+        .btn-delete-room {
+            padding: 11px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            background: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        /* ================= پنل حضور و غیاب مالک ================= */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .stat-box {
+            background: var(--bg-1);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px;
+        }
+
+        .stat-num {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #60a5fa;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .filter-btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-1);
+            font-size: 0.85rem;
+        }
+
+        th, td {
+            padding: 12px 14px;
+            text-align: right;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        th {
+            background: var(--surface-elevated);
+            color: #cbd5e1;
+            font-weight: 800;
+        }
+
+        .tag-801 {
+            background: rgba(59, 130, 246, 0.2);
+            color: #93c5fd;
+            padding: 3px 9px;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+
+        .tag-802 {
+            background: rgba(6, 182, 212, 0.2);
+            color: #67e8f9;
+            padding: 3px 9px;
+            border-radius: 8px;
+            font-weight: 700;
+        }
+
+        /* ================= محیط کلاس (بدون تصویر - کادرهای مربعی شبیه گوگل میت) ================= */
+        #room-view {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-0);
+        }
+
+        .room-topbar {
+            background: var(--surface-solid);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .room-stage {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 310px;
+            min-height: calc(100vh - 134px);
+        }
+
+        .room-stage.screen-active {
+            grid-template-columns: 1.6fr 290px;
+        }
+
+        .tiles-area {
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            overflow-y: auto;
+        }
+
+        .screen-share-stage {
+            background: var(--surface-solid);
+            border: 2px solid rgba(59, 130, 246, 0.5);
+            border-radius: 20px;
+            overflow: hidden;
+            min-height: 360px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .screen-share-header {
+            background: rgba(59, 130, 246, 0.16);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.86rem;
+            font-weight: 700;
+        }
+
+        #jitsi-media-host {
+            flex: 1;
+            width: 100%;
+            min-height: 300px;
+        }
+
+        .meet-tiles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+            gap: 14px;
+            align-content: start;
+        }
+
+        .meet-square-tile {
+            aspect-ratio: 1 / 1;
+            background: linear-gradient(160deg, #162242, #0d152b);
+            border: 2px solid var(--border);
+            border-radius: 20px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .meet-square-tile.speaking {
+            border-color: var(--success);
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22);
+            transform: translateY(-2px);
+        }
+
+        .meet-square-tile.hand-raised {
+            border-color: var(--warning);
+            box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.22);
+        }
+
+        .tile-top-row {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72rem;
+        }
+
+        .tile-role-chip {
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.15);
+            color: #e2e8f0;
+            font-weight: 700;
+        }
+
+        .hand-indicator {
+            background: rgba(245, 158, 11, 0.22);
+            color: #fde047;
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-weight: 800;
+        }
+
+        .initial-square-badge {
+            width: 72px;
+            height: 72px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, var(--primary), var(--purple));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 900;
+            color: #fff;
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
+        }
+
+        .meet-square-tile.is-owner .initial-square-badge {
+            background: linear-gradient(135deg, #a855f7, #ec4899);
+        }
+
+        .meet-square-tile.is-teacher .initial-square-badge {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+        }
+
+        .tile-bottom-info {
+            width: 100%;
+            text-align: center;
+        }
+
+        .tile-full-name {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .tile-sub-status {
+            font-size: 0.72rem;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        /* سایدبار اجازه گرفتن و چت */
+        .side-panel {
+            background: var(--surface-solid);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .side-section {
+            padding: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .side-section-title {
+            font-size: 0.88rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            color: #e2e8f0;
+        }
+
+        .queue-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 180px;
+            overflow-y: auto;
+        }
+
+        .queue-item {
+            background: var(--bg-1);
+            border: 1px solid rgba(245, 158, 11, 0.32);
+            border-radius: 12px;
+            padding: 8px 10px;
+            font-size: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chat-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 14px;
+            gap: 10px;
+            min-height: 220px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 300px;
+        }
+
+        .chat-bubble {
+            background: var(--bg-1);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 8px 11px;
+            font-size: 0.82rem;
+            line-height: 1.55;
+        }
+
+        .chat-sender {
+            font-weight: 800;
+            color: #93c5fd;
+            font-size: 0.76rem;
+        }
+
+        .chat-input-row {
+            display: flex;
+            gap: 6px;
+        }
+
+        .chat-input-row input {
+            flex: 1;
+            padding: 9px 11px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--bg-1);
+            color: #fff;
+            font-size: 0.84rem;
+            outline: none;
+        }
+
+        /* نوار کنترل پایین شبیه گوگل میت */
+        .meet-controls-bar {
+            background: var(--surface-solid);
+            border-top: 1px solid var(--border);
+            padding: 12px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            position: sticky;
+            bottom: 0;
+            z-index: 45;
+        }
+
+        .ctrl-btn {
+            padding: 11px 16px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--surface-elevated);
+            color: #fff;
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .ctrl-btn:hover {
+            border-color: var(--border-strong);
+        }
+
+        .ctrl-btn.active-on {
+            background: rgba(16, 185, 129, 0.22);
+            border-color: var(--success);
+            color: #a7f3d0;
+        }
+
+        .ctrl-btn.hand-active {
+            background: rgba(245, 158, 11, 0.24);
+            border-color: var(--warning);
+            color: #fde047;
+        }
+
+        .ctrl-btn.screen-btn {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.28), rgba(168, 85, 247, 0.25));
+            border-color: #60a5fa;
+        }
+
+        .ctrl-btn.leave-btn {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: #fff;
+            font-weight: 800;
+        }
+
+        /* مودال خروج */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.82);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 100;
+        }
+
+        .modal-card {
+            background: var(--surface-solid);
+            border: 1px solid var(--border-strong);
+            border-radius: 22px;
+            padding: 26px;
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+        }
+
+        @media (max-width: 900px) {
+            .room-stage, .room-stage.screen-active {
+                grid-template-columns: 1fr;
+            }
+            .side-panel {
+                border-right: none;
+                border-top: 1px solid var(--border);
+                height: auto;
+            }
+            .create-class-form {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 520px) {
+            .role-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== ۱. صفحه ورود ==================== -->
+    <section id="auth-view">
+        <div class="auth-shell">
+            <div class="school-tag">مدرسه حسامی • پایه هشتم • ظرفیت تا ۸۰ نفر</div>
+            <h1 class="welcome-title">به سایت کلاس آنلاین مدرسه حسامی (کلاس هشتم) خوش اومدی</h1>
+            <div class="only-eighth-alert">فقط کلاس هشتمی‌ها می‌توانند وارد کلاس شوند</div>
+
+            <span class="field-label">نوع ورود خود را انتخاب کنید:</span>
+            <div class="role-grid">
+                <button type="button" class="role-card active" data-role="student" onclick="chooseRole('student')">
+                    <span class="role-icon">🎒</span>
+                    <span class="role-name">دانش‌آموز هستم</span>
+                    <span class="role-sub">کلاس 801 یا 802</span>
+                </button>
+                <button type="button" class="role-card" data-role="teacher" onclick="chooseRole('teacher')">
+                    <span class="role-icon">👨‍🏫</span>
+                    <span class="role-name">معلم هستم</span>
+                    <span class="role-sub">ساخت کلاس و تدریس</span>
+                </button>
+                <button type="button" class="role-card" data-role="owner" onclick="chooseRole('owner')">
+                    <span class="role-icon">👑</span>
+                    <span class="role-name">مالک هستم</span>
+                    <span class="role-sub">مدیریت و حضور و غیاب</span>
+                </button>
+            </div>
+
+            <div class="input-box">
+                <label class="field-label" for="input-fullname">نام و نام خانوادگی:</label>
+                <input type="text" id="input-fullname" class="text-input" placeholder="برای مثال یاشار ویس محمدی">
+            </div>
+
+            <!-- تنظیمات دانش‌آموز -->
+            <div id="student-auth-box">
+                <span class="field-label">کدوم کلاس هستی؟</span>
+                <div class="class-two-choice">
+                    <button type="button" class="class-option-btn active" id="cls-btn-801" onclick="chooseStudentClass('801')">801</button>
+                    <button type="button" class="class-option-btn" id="cls-btn-802" onclick="chooseStudentClass('802')">802</button>
+                </div>
+            </div>
+
+            <!-- تنظیمات معلم -->
+            <div id="teacher-auth-box" class="hidden">
+                <div class="input-box">
+                    <label class="field-label" for="input-teacher-pass">رمز اختصاصی معلمان:</label>
+                    <input type="password" id="input-teacher-pass" class="text-input" placeholder="رمز معلم را وارد کنید">
+                    <div class="hint-note">این رمز را به معلمانی که کلاس می‌سازند بدهید تا دانش‌آموزان نتوانند نقش معلم بگیرند.</div>
+                </div>
+            </div>
+
+            <!-- تنظیمات مالک -->
+            <div id="owner-auth-box" class="hidden">
+                <div class="input-box">
+                    <label class="field-label" for="input-owner-pass">رمز ورود مالک:</label>
+                    <input type="password" id="input-owner-pass" class="text-input" placeholder="رمز مالک را وارد کنید">
+                    <div class="hint-note">پس از ورود، به پنل کامل حضور و غیاب دسترسی دارید و به‌عنوان دانش‌آموز هشتمی نیز می‌توانید اجازه بگیرید، صحبت کنید و صفحه را به اشتراک بگذارید.</div>
+                </div>
+            </div>
+
+            <button type="button" class="primary-btn" onclick="handleLogin()">ثبت ورود و ادامه</button>
+            <div id="auth-error" class="error-box hidden"></div>
+        </div>
+    </section>
+
+    <!-- ==================== ۲. پورتال کلاس‌ها و مدیریت ==================== -->
+    <section id="portal-view" class="hidden">
+        <header class="topbar">
+            <div class="brand-group">
+                <span class="brand-title">کلاس آنلاین مدرسه حسامی — هشتم</span>
+                <span id="portal-user-pill" class="pill pill-student">کاربر</span>
+            </div>
+            <div class="topbar-actions">
+                <button type="button" class="btn-ghost active-tab" id="tab-classes-btn" onclick="switchPortalTab('classes')">کلاس‌های آنلاین</button>
+                <button type="button" class="btn-ghost hidden" id="tab-owner-btn" onclick="switchPortalTab('owner')">پنل حضور و غیاب مالک</button>
+                <button type="button" class="btn-danger-sm" onclick="logoutToLogin()">خروج از سامانه</button>
+            </div>
+        </header>
+
+        <main class="portal-container">
+            <div class="attendance-banner">
+                <div>
+                    <strong id="attendance-welcome-msg">حضور شما ثبت شد.</strong>
+                    <div id="attendance-time-sub" style="font-size: 0.82rem; color: var(--muted); margin-top: 4px;"></div>
+                </div>
+                <span class="live-badge">ثبت‌شده در سیستم</span>
+            </div>
+
+            <!-- تب کلاس‌های آنلاین -->
+            <div id="portal-classes-tab">
+                <!-- فرم ساخت کلاس مخصوص معلم -->
+                <div id="teacher-create-card" class="panel-card hidden" style="margin-bottom: 22px;">
+                    <div class="panel-title">
+                        <span>ساخت کلاس آنلاین جدید (ویژه معلم)</span>
+                        <span style="font-size: 0.8rem; color: var(--muted);">حداکثر ظرفیت هر کلاس: ۸۰ نفر</span>
+                    </div>
+                    <form class="create-class-form" onsubmit="createOnlineClass(event)">
+                        <div>
+                            <label class="field-label" for="new-room-title">عنوان کلاس / درس:</label>
+                            <input type="text" id="new-room-title" class="text-input" placeholder="مثال: ریاضی هشتم - فصل اول" required>
+                        </div>
+                        <div>
+                            <label class="field-label" for="new-room-target">مخاطب کلاس:</label>
+                            <select id="new-room-target" class="select-input">
+                                <option value="801 و 802 (مشترک هشتم)">801 و 802 (مشترک هشتم)</option>
+                                <option value="801">فقط کلاس 801</option>
+                                <option value="802">فقط کلاس 802</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn-create">+ ساخت کلاس</button>
+                    </form>
+                </div>
+
+                <!-- لیست کلاس‌های ساخته شده -->
+                <div class="panel-card">
+                    <div class="panel-title">
+                        <span>کلاس‌های آنلاین فعال مدرسه حسامی</span>
+                        <span style="font-size: 0.82rem; color: var(--muted);">برای ورود به کلاس روی «وارد شدن» کلیک کنید</span>
+                    </div>
+                    <div id="rooms-list-grid" class="rooms-grid"></div>
+                </div>
+            </div>
+
+            <!-- تب پنل حضور و غیاب مخصوص مالک -->
+            <div id="portal-owner-tab" class="panel-card hidden">
+                <div class="panel-title">
+                    <span>پنل جامع حضور و غیاب (مالک)</span>
+                    <button type="button" class="btn-create" onclick="downloadAttendanceCSV()">دانلود خروجی اکسل (CSV)</button>
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat-box">
+                        <div class="stat-num" id="stat-total-logs">0</div>
+                        <div class="stat-label">کل ثبت ورود و خروج</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num" id="stat-801-count">0</div>
+                        <div class="stat-label">ورودهای کلاس 801</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num" id="stat-802-count">0</div>
+                        <div class="stat-label">ورودهای کلاس 802</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num" id="stat-active-now">0</div>
+                        <div class="stat-label">در حال حضور آنلاین</div>
+                    </div>
+                </div>
+
+                <div class="filter-row">
+                    <div class="filter-btns">
+                        <button type="button" class="btn-ghost active-tab" onclick="setOwnerFilter('all', this)">همه</button>
+                        <button type="button" class="btn-ghost" onclick="setOwnerFilter('801', this)">کلاس 801</button>
+                        <button type="button" class="btn-ghost" onclick="setOwnerFilter('802', this)">کلاس 802</button>
+                        <button type="button" class="btn-ghost" onclick="setOwnerFilter('معلم', this)">معلمان</button>
+                        <button type="button" class="btn-ghost" onclick="setOwnerFilter('مالک', this)">مالک</button>
+                    </div>
+                    <button type="button" class="btn-danger-sm" onclick="clearOwnerLogs()">پاک کردن لیست</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>نام و نام خانوادگی</th>
+                                <th>نقش</th>
+                                <th>کلاس</th>
+                                <th>کلاس آنلاین</th>
+                                <th>زمان ورود</th>
+                                <th>زمان خروج</th>
+                                <th>وضعیت</th>
+                            </tr>
+                        </thead>
+                        <tbody id="owner-attendance-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </section>
+
+    <!-- ==================== ۳. محیط کلاس (مربعی بدون تصویر شبیه گوگل میت) ==================== -->
+    <section id="room-view" class="hidden">
+        <header class="room-topbar">
+            <div class="brand-group">
+                <strong id="active-room-title">کلاس آنلاین</strong>
+                <span id="active-room-class-badge" class="live-badge">هشتم</span>
+                <span id="active-room-capacity-badge" class="pill pill-student">ظرفیت: تا ۸۰ نفر</span>
+            </div>
+            <div class="topbar-actions">
+                <span id="room-self-tag" class="pill pill-student">کاربر</span>
+                <button type="button" class="btn-ghost" onclick="returnToPortalFromRoom()">بازگشت به لیست کلاس‌ها</button>
+            </div>
+        </header>
+
+        <div class="room-stage" id="room-stage">
+            <!-- بخش کادرهای مربعی و اشتراک صفحه -->
+            <div class="tiles-area">
+                <div id="screen-share-stage" class="screen-share-stage hidden">
+                    <div class="screen-share-header">
+                        <span id="screen-sharer-label">در حال اشتراک‌گذاری صفحه...</span>
+                        <button type="button" class="btn-ghost" onclick="toggleScreenShare()">توقف اشتراک صفحه</button>
+                    </div>
+                    <div id="jitsi-media-host"></div>
+                </div>
+
+                <div id="meet-tiles-grid" class="meet-tiles-grid"></div>
+            </div>
+
+            <!-- پنل کناری: صف اجازه گرفتن و چت -->
+            <aside class="side-panel">
+                <div class="side-section">
+                    <div class="side-section-title">✋ صف اجازه گرفتن</div>
+                    <div id="hand-queue-list" class="queue-list">
+                        <div style="font-size: 0.78rem; color: var(--muted);">هنوز کسی اجازه نگرفته است.</div>
+                    </div>
+                </div>
+
+                <div class="chat-box">
+                    <div class="side-section-title" style="margin-bottom: 2px;">💬 گفت‌وگوی کلاس</div>
+                    <div id="chat-messages-list" class="chat-messages"></div>
+                    <form class="chat-input-row" onsubmit="sendChatMessage(event)">
+                        <input type="text" id="chat-input" placeholder="پیام خود را بنویسید...">
+                        <button type="submit" class="btn-create" style="padding: 9px 13px; font-size: 0.82rem;">ارسال</button>
+                    </form>
+                </div>
+            </aside>
+        </div>
+
+        <!-- نوار ابزار پایین -->
+        <footer class="meet-controls-bar">
+            <button type="button" class="ctrl-btn" id="btn-toggle-mic" onclick="toggleMic()">🔇 میکروفون بسته</button>
+            <button type="button" class="ctrl-btn" id="btn-raise-hand" onclick="toggleRaiseHand()">✋ اجازه گرفتن</button>
+            <button type="button" class="ctrl-btn screen-btn hidden" id="btn-share-screen" onclick="toggleScreenShare()">🖥️ اشتراک‌گذاری صفحه</button>
+            <button type="button" class="ctrl-btn hidden" id="btn-mute-all" onclick="muteAllStudents()">🔕 بی‌صدا کردن همه</button>
+            <button type="button" class="ctrl-btn leave-btn" onclick="leaveCurrentRoom()">خروج از کلاس</button>
+        </footer>
+    </section>
+
+    <!-- مودال پیام خروج -->
+    <div id="exit-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <h3 style="color: #60a5fa; margin-bottom: 10px; font-size: 1.15rem;">خروج از کلاس ثبت شد</h3>
+            <p id="exit-modal-msg" style="color: var(--muted); font-size: 0.92rem; line-height: 1.75; margin-bottom: 18px;"></p>
+            <button type="button" class="primary-btn" onclick="closeExitModal()">باشه، متوجه شدم</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // تنظیمات اصلی مدرسه حسامی (این مقادیر را می‌توانید تغییر دهید)
+        // ============================================================
+        const CONFIG = {
+            ownerPassword: "yashar7360", // رمز مالک
+            teacherPassword: "teacher1405",     // رمز معلمان
+            maxCapacity: 80
+        };
+
+        const KEYS = {
+            rooms: "hesami_8th_rooms_v1",
+            logs: "hesami_8th_logs_v1",
+            chat: "hesami_8th_chat_v1",
+            hands: "hesami_8th_hands_v1"
+        };
+
+        const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("hesami_8th_sync_channel") : null;
+
+        let authState = {
+            role: "student", // student | teacher | owner
+            studentClass: "801"
+        };
+
+        let currentUser = null;
+        let currentRoom = null;
+        let ownerFilter = "all";
+        let micEnabled = false;
+        let handRaised = false;
+        let screenSharing = false;
+        let jitsiApi = null;
+        let audioCtx = null;
+        let analyser = null;
+        let micStream = null;
+        let speakingTimer = null;
+
+        function nowFa() {
+            return new Date().toLocaleString("fa-IR", {
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            });
+        }
+
+        function firstLetterOf(name) {
+            const cleaned = (name || "؟").trim();
+            return cleaned ? cleaned.charAt(0) : "؟";
+        }
+
+        function loadJson(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : fallback;
+            } catch {
+                return fallback;
+            }
+        }
+
+        function saveJson(key, val) {
+            localStorage.setItem(key, JSON.stringify(val));
+            if (channel) {
+                channel.postMessage({ type: "sync", key, val });
+            }
+        }
+
+        function ensureDefaultRooms() {
+            const existing = loadJson(KEYS.rooms, null);
+            if (!existing) {
+                const defaults = [
+                    {
+                        id: "room_801_default",
+                        title: "کلاس آنلاین ۸۰۱ (پایه هشتم)",
+                        targetClass: "801",
+                        teacherName: "دبیر مدرسه حسامی",
+                        createdAt: nowFa(),
+                        capacity: CONFIG.maxCapacity
+                    },
+                    {
+                        id: "room_802_default",
+                        title: "کلاس آنلاین ۸۰۲ (پایه هشتم)",
+                        targetClass: "802",
+                        teacherName: "دبیر مدرسه حسامی",
+                        createdAt: nowFa(),
+                        capacity: CONFIG.maxCapacity
+                    }
+                ];
+                saveJson(KEYS.rooms, defaults);
+            }
+        }
+
+        // ---------------- انتخاب نقش و کلاس در صفحه ورود ----------------
+        function chooseRole(role) {
+            authState.role = role;
+            hideAuthError();
+
+            document.querySelectorAll(".role-card").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.role === role);
+            });
+
+            document.getElementById("student-auth-box").classList.toggle("hidden", role !== "student");
+            document.getElementById("teacher-auth-box").classList.toggle("hidden", role !== "teacher");
+            document.getElementById("owner-auth-box").classList.toggle("hidden", role !== "owner");
+        }
+
+        function chooseStudentClass(cls) {
+            authState.studentClass = cls;
+            hideAuthError();
+            document.getElementById("cls-btn-801").classList.toggle("active", cls === "801");
+            document.getElementById("cls-btn-802").classList.toggle("active", cls === "802");
+        }
+
+        function showAuthError(msg) {
+            const el = document.getElementById("auth-error");
+            el.textContent = msg;
+            el.classList.remove("hidden");
+        }
+
+        function hideAuthError() {
+            document.getElementById("auth-error").classList.add("hidden");
+        }
+
+        function handleLogin() {
+            const fullName = document.getElementById("input-fullname").value.trim();
+            hideAuthError();
+
+            if (!fullName) {
+                showAuthError("لطفاً نام و نام خانوادگی خود را وارد کنید.");
+                return;
+            }
+
+            let roleFa = "دانش‌آموز";
+            let classLabel = authState.studentClass;
+            let canShareScreen = false;
+            let canCreateClass = false;
+            let canViewOwnerPanel = false;
+
+            if (authState.role === "owner") {
+                const pass = document.getElementById("input-owner-pass").value;
+                if (pass !== CONFIG.ownerPassword) {
+                    showAuthError("رمز ورود مالک اشتباه است.");
+                    return;
+                }
+                roleFa = "مالک";
+                classLabel = "هشتم (مالک و دانش‌آموز)";
+                canShareScreen = true;
+                canViewOwnerPanel = true;
+            } else if (authState.role === "teacher") {
+                const pass = document.getElementById("input-teacher-pass").value;
+                if (pass !== CONFIG.teacherPassword) {
+                    showAuthError("رمز اختصاصی معلمان اشتباه است. فقط معلمان مجاز به ورود به بخش معلم هستند.");
+                    return;
+                }
+                roleFa = "معلم";
+                classLabel = "801 / 802";
+                canShareScreen = true;
+                canCreateClass = true;
+            } else {
+                roleFa = "دانش‌آموز";
+                classLabel = authState.studentClass;
+            }
+
+            ensureDefaultRooms();
+
+            const entryTime = nowFa();
+            const sessionId = "sess_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+
+            currentUser = {
+                sessionId,
+                fullName,
+                initial: firstLetterOf(fullName),
+                roleKey: authState.role,
+                roleFa,
+                classLabel,
+                canShareScreen,
+                canCreateClass,
+                canViewOwnerPanel,
+                entryTime,
+                roomTitle: "در پورتال (انتخاب کلاس)"
+            };
+
+            // ثبت حضور در سیستم
+            const logs = loadJson(KEYS.logs, []);
+            logs.unshift({
+                sessionId,
+                fullName,
+                roleFa,
+                classLabel,
+                roomTitle: currentUser.roomTitle,
+                entryTime,
+                exitTime: "در حال حضور",
+                status: "حاضر",
+                active: true
+            });
+            saveJson(KEYS.logs, logs);
+
+            openPortalView();
+        }
+
+        function openPortalView() {
+            document.getElementById("auth-view").classList.add("hidden");
+            document.getElementById("room-view").classList.add("hidden");
+            document.getElementById("portal-view").classList.remove("hidden");
+
+            const pill = document.getElementById("portal-user-pill");
+            pill.className = "pill";
+            if (currentUser.roleKey === "owner") {
+                pill.classList.add("pill-owner");
+                pill.textContent = `👑 مالک: ${currentUser.fullName}`;
+            } else if (currentUser.roleKey === "teacher") {
+                pill.classList.add("pill-teacher");
+                pill.textContent = `👨‍🏫 معلم: ${currentUser.fullName}`;
+            } else {
+                pill.classList.add("pill-student");
+                pill.textContent = `🎒 ${currentUser.fullName} • کلاس ${currentUser.classLabel}`;
+            }
+
+            document.getElementById("attendance-welcome-msg").textContent =
+                `حضور ${currentUser.fullName} (${currentUser.roleFa} - ${currentUser.classLabel}) ثبت شد.`;
+            document.getElementById("attendance-time-sub").textContent =
+                `زمان ورود: ${currentUser.entryTime} • اکنون می‌توانید کلاس‌های آنلاین را ببینید.`;
+
+            document.getElementById("teacher-create-card").classList.toggle("hidden", !currentUser.canCreateClass);
+            document.getElementById("tab-owner-btn").classList.toggle("hidden", !currentUser.canViewOwnerPanel);
+
+            switchPortalTab("classes");
+            renderRoomsGrid();
+            if (currentUser.canViewOwnerPanel) {
+                renderOwnerAttendanceTable();
+            }
+        }
+
+        function switchPortalTab(tab) {
+            const isClasses = tab === "classes";
+            document.getElementById("portal-classes-tab").classList.toggle("hidden", !isClasses);
+            document.getElementById("portal-owner-tab").classList.toggle("hidden", isClasses);
+
+            document.getElementById("tab-classes-btn").classList.toggle("active-tab", isClasses);
+            document.getElementById("tab-owner-btn").classList.toggle("active-tab", !isClasses);
+
+            if (!isClasses && currentUser && currentUser.canViewOwnerPanel) {
+                renderOwnerAttendanceTable();
+            }
+        }
+
+        // ---------------- ساخت و نمایش کلاس‌ها ----------------
+        function createOnlineClass(event) {
+            event.preventDefault();
+            if (!currentUser || !currentUser.canCreateClass) return;
+
+            const titleInput = document.getElementById("new-room-title");
+            const targetInput = document.getElementById("new-room-target");
+            const title = titleInput.value.trim();
+            if (!title) return;
+
+            const rooms = loadJson(KEYS.rooms, []);
+            rooms.unshift({
+                id: "room_" + Date.now(),
+                title,
+                targetClass: targetInput.value,
+                teacherName: currentUser.fullName,
+                createdAt: nowFa(),
+                capacity: CONFIG.maxCapacity
+            });
+
+            saveJson(KEYS.rooms, rooms);
+            titleInput.value = "";
+            renderRoomsGrid();
+        }
+
+        function deleteOnlineClass(roomId) {
+            if (!currentUser || !currentUser.canCreateClass) return;
+            const rooms = loadJson(KEYS.rooms, []).filter(r => r.id !== roomId);
+            saveJson(KEYS.rooms, rooms);
+            renderRoomsGrid();
+        }
+
+        function renderRoomsGrid() {
+            const grid = document.getElementById("rooms-list-grid");
+            const rooms = loadJson(KEYS.rooms, []);
+
+            if (!rooms.length) {
+                grid.innerHTML = `<div class="room-card"><div class="room-meta">هنوز کلاسی ساخته نشده است.</div></div>`;
+                return;
+            }
+
+            grid.innerHTML = rooms.map(room => `
+                <div class="room-card">
+                    <div>
+                        <div class="room-top">
+                            <div class="room-name">${escapeHtml(room.title)}</div>
+                            <span class="live-badge">آماده ورود</span>
+                        </div>
+                        <div class="room-meta">
+                            مخاطب: <strong>${escapeHtml(room.targetClass)}</strong><br>
+                            ایجادکننده: ${escapeHtml(room.teacherName)} • ظرفیت: تا ${room.capacity} نفر
+                        </div>
+                    </div>
+                    <div class="room-actions">
+                        <button type="button" class="btn-join-room" onclick="enterRoomById('${room.id}')">وارد شدن</button>
+                        ${(currentUser && currentUser.canCreateClass)
+                            ? `<button type="button" class="btn-delete-room" onclick="deleteOnlineClass('${room.id}')">حذف</button>`
+                            : ""}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // ---------------- ورود به اتاق کلاس ----------------
+        function enterRoomById(roomId) {
+            const rooms = loadJson(KEYS.rooms, []);
+            const room = rooms.find(r => r.id === roomId);
+            if (!room) return;
+
+            currentRoom = room;
+            currentUser.roomTitle = room.title;
+            updateUserLogRoom(currentUser.sessionId, room.title);
+
+            document.getElementById("portal-view").classList.add("hidden");
+            document.getElementById("room-view").classList.remove("hidden");
+
+            document.getElementById("active-room-title").textContent = room.title;
+            document.getElementById("active-room-class-badge").textContent = room.targetClass;
+            document.getElementById("active-room-capacity-badge").textContent = `ظرفیت: تا ${room.capacity} نفر`;
+
+            const selfTag = document.getElementById("room-self-tag");
+            selfTag.className = "pill " + (
+                currentUser.roleKey === "owner" ? "pill-owner" :
+                currentUser.roleKey === "teacher" ? "pill-teacher" : "pill-student"
+            );
+            selfTag.textContent = `${currentUser.fullName} (${currentUser.roleFa})`;
+
+            // اشتراک‌گذاری صفحه و بی‌صدا کردن همه فقط برای معلم و مالک
+            const canShare = currentUser.canShareScreen;
+            document.getElementById("btn-share-screen").classList.toggle("hidden", !canShare);
+            document.getElementById("btn-mute-all").classList.toggle("hidden", !canShare);
+
+            micEnabled = false;
+            handRaised = false;
+            screenSharing = false;
+            updateMicButtonUI();
+            updateHandButtonUI();
+            document.getElementById("screen-share-stage").classList.add("hidden");
+            document.getElementById("room-stage").classList.remove("screen-active");
+
+            addSystemChatMessage(`${currentUser.fullName} وارد کلاس شد.`);
+            renderRoomTiles();
+            renderHandQueue();
+            renderChatMessages();
+        }
+
+        function renderRoomTiles() {
+            const grid = document.getElementById("meet-tiles-grid");
+            const logs = loadJson(KEYS.logs, []);
+            const hands = loadJson(KEYS.hands, {});
+
+            // کاربران فعال ثبت‌شده در این اتاق یا کاربر فعلی
+            const activeMap = new Map();
+            logs.forEach(item => {
+                if (item.active && item.roomTitle === currentRoom.title && !activeMap.has(item.sessionId)) {
+                    activeMap.set(item.sessionId, item);
+                }
+            });
+
+            if (currentUser && !activeMap.has(currentUser.sessionId)) {
+                activeMap.set(currentUser.sessionId, {
+                    sessionId: currentUser.sessionId,
+                    fullName: currentUser.fullName,
+                    roleFa: currentUser.roleFa,
+                    classLabel: currentUser.classLabel,
+                    speaking: false
+                });
+            }
+
+            const participants = Array.from(activeMap.values());
+
+            grid.innerHTML = participants.map(p => {
+                const isSelf = currentUser && p.sessionId === currentUser.sessionId;
+                const isHand = Boolean(hands[p.sessionId]);
+                const isSpeaking = Boolean(p.speaking);
+                const roleClass = p.roleFa === "مالک" ? "is-owner" : (p.roleFa === "معلم" ? "is-teacher" : "");
+                const initial = firstLetterOf(p.fullName);
+
+                return `
+                    <div class="meet-square-tile ${roleClass} ${isSpeaking ? "speaking" : ""} ${isHand ? "hand-raised" : ""}">
+                        <div class="tile-top-row">
+                            <span class="tile-role-chip">${escapeHtml(p.roleFa)} • ${escapeHtml(p.classLabel)}</span>
+                            ${isHand ? `<span class="hand-indicator">✋</span>` : ""}
+                        </div>
+                        <div class="initial-square-badge">${escapeHtml(initial)}</div>
+                        <div class="tile-bottom-info">
+                            <div class="tile-full-name">${escapeHtml(p.fullName)}${isSelf ? " (شما)" : ""}</div>
+                            <div class="tile-sub-status">${isSpeaking ? "در حال صحبت..." : "بدون تصویر"}</div>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // ---------------- میکروفون و تشخیص صحبت ----------------
+        async function toggleMic() {
+            if (!micEnabled) {
+                try {
+                    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                        micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                        startVoiceActivityDetection(micStream);
+                    }
+                    micEnabled = true;
+                } catch {
+                    // اگر میکروفون در محیط آزمایشی در دسترس نبود، وضعیت صوتی را فعال می‌کند
+                    micEnabled = true;
+                }
+            } else {
+                stopVoiceActivityDetection();
+                micEnabled = false;
+            }
+            updateMicButtonUI();
+        }
+
+        function startVoiceActivityDetection(stream) {
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioCtx.createMediaStreamSource(stream);
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                speakingTimer = setInterval(() => {
+                    if (!analyser || !currentUser) return;
+                    analyser.getByteFrequencyData(dataArray);
+                    const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+                    setParticipantSpeaking(currentUser.sessionId, avg > 14);
+                }, 180);
+            } catch {
+                // نادیده گرفتن خطای AudioContext در مرورگرهای محدود
+            }
+        }
+
+        function stopVoiceActivityDetection() {
+            if (speakingTimer) {
+                clearInterval(speakingTimer);
+                speakingTimer = null;
+            }
+            if (micStream) {
+                micStream.getTracks().forEach(t => t.stop());
+                micStream = null;
+            }
+            if (audioCtx) {
+                audioCtx.close().catch(() => {});
+                audioCtx = null;
+            }
+            if (currentUser) {
+                setParticipantSpeaking(currentUser.sessionId, false);
+            }
+        }
+
+        function setParticipantSpeaking(sessionId, isSpeaking) {
+            const logs = loadJson(KEYS.logs, []);
+            let changed = false;
+            logs.forEach(item => {
+                if (item.sessionId === sessionId && item.speaking !== isSpeaking) {
+                    item.speaking = isSpeaking;
+                    changed = true;
+                }
+            });
+            if (changed) {
+                saveJson(KEYS.logs, logs);
+                renderRoomTiles();
+            }
+        }
+
+        function updateMicButtonUI() {
+            const btn = document.getElementById("btn-toggle-mic");
+            btn.classList.toggle("active-on", micEnabled);
+            btn.textContent = micEnabled ? "🎤 میکروفون باز است" : "🔇 میکروفون بسته";
+        }
+
+        function muteAllStudents() {
+            if (!currentUser || !currentUser.canShareScreen) return;
+            if (currentUser.roleKey !== "owner" && currentUser.roleKey !== "teacher") {
+                stopVoiceActivityDetection();
+                micEnabled = false;
+                updateMicButtonUI();
+            }
+            addSystemChatMessage(`صداهای کلاس توسط ${currentUser.fullName} مدیریت شد.`);
+        }
+
+        // ---------------- اجازه گرفتن ----------------
+        function toggleRaiseHand() {
+            if (!currentUser) return;
+            const hands = loadJson(KEYS.hands, {});
+            handRaised = !handRaised;
+
+            if (handRaised) {
+                hands[currentUser.sessionId] = {
+                    sessionId: currentUser.sessionId,
+                    fullName: currentUser.fullName,
+                    classLabel: currentUser.classLabel,
+                    roleFa: currentUser.roleFa,
+                    time: nowFa()
+                };
+            } else {
+                delete hands[currentUser.sessionId];
+            }
+
+            saveJson(KEYS.hands, hands);
+            updateHandButtonUI();
+            renderHandQueue();
+            renderRoomTiles();
+        }
+
+        function updateHandButtonUI() {
+            const btn = document.getElementById("btn-raise-hand");
+            btn.classList.toggle("hand-active", handRaised);
+            btn.textContent = handRaised ? "✋ دست شما بالاست" : "✋ اجازه گرفتن";
+        }
+
+        function dismissHand(sessionId) {
+            const hands = loadJson(KEYS.hands, {});
+            delete hands[sessionId];
+            saveJson(KEYS.hands, hands);
+            if (currentUser && currentUser.sessionId === sessionId) {
+                handRaised = false;
+                updateHandButtonUI();
+            }
+            renderHandQueue();
+            renderRoomTiles();
+        }
+
+        function renderHandQueue() {
+            const list = document.getElementById("hand-queue-list");
+            const hands = Object.values(loadJson(KEYS.hands, {}));
+
+            if (!hands.length) {
+                list.innerHTML = `<div style="font-size: 0.78rem; color: var(--muted);">هنوز کسی اجازه نگرفته است.</div>`;
+                return;
+            }
+
+            list.innerHTML = hands.map(h => `
+                <div class="queue-item">
+                    <div>
+                        <strong>${escapeHtml(h.fullName)}</strong>
+                        <div style="font-size: 0.7rem; color: var(--muted);">${escapeHtml(h.roleFa)} • ${escapeHtml(h.classLabel)}</div>
+                    </div>
+                    ${(currentUser && (currentUser.canShareScreen || currentUser.sessionId === h.sessionId))
+                        ? `<button type="button" class="btn-ghost" style="padding: 4px 8px; font-size: 0.72rem;" onclick="dismissHand('${h.sessionId}')">پایین دادن</button>`
+                        : ""}
+                </div>
+            `).join("");
+        }
+
+        // ---------------- اشتراک‌گذاری صفحه (فقط معلم و مالک) ----------------
+        function toggleScreenShare() {
+            if (!currentUser || !currentUser.canShareScreen) {
+                alert("فقط معلم و مالک اجازه اشتراک‌گذاری صفحه دارند.");
+                return;
+            }
+
+            const stage = document.getElementById("screen-share-stage");
+            const roomStage = document.getElementById("room-stage");
+            const label = document.getElementById("screen-sharer-label");
+
+            screenSharing = !screenSharing;
+
+            if (screenSharing) {
+                stage.classList.remove("hidden");
+                roomStage.classList.add("screen-active");
+                label.textContent = `اشتراک‌گذاری صفحه توسط ${currentUser.fullName} (${currentUser.roleFa})`;
+                mountScreenShareHost(currentRoom.id);
+            } else {
+                stage.classList.add("hidden");
+                roomStage.classList.remove("screen-active");
+                unmountScreenShareHost();
+            }
+        }
+
+        function mountScreenShareHost(roomId) {
+            unmountScreenShareHost();
+            try {
+                jitsiApi = new JitsiMeetExternalAPI("meet.jit.si", {
+                    roomName: "Hesami_8th_" + roomId,
+                    parentNode: document.getElementById("jitsi-media-host"),
+                    width: "100%",
+                    height: "100%",
+                    lang: "fa",
+                    userInfo: { displayName: currentUser.fullName },
+                    configOverwrite: {
+                        startWithAudioMuted: true,
+                        startWithVideoMuted: true,
+                        prejoinPageEnabled: false
+                    },
+                    interfaceConfigOverwrite: {
+                        SHOW_JITSI_WATERMARK: false
+                    }
+                });
+                jitsiApi.executeCommand("toggleShareScreen");
+            } catch {
+                document.getElementById("jitsi-media-host").innerHTML =
+                    `<div style="padding: 24px; color: var(--muted); text-align: center;">بخش اشتراک‌گذاری صفحه آماده است.</div>`;
+            }
+        }
+
+        function unmountScreenShareHost() {
+            if (jitsiApi) {
+                try { jitsiApi.dispose(); } catch {}
+                jitsiApi = null;
+            }
+            document.getElementById("jitsi-media-host").innerHTML = "";
+        }
+
+        // ---------------- چت کلاس ----------------
+        function sendChatMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById("chat-input");
+            const text = input.value.trim();
+            if (!text || !currentUser || !currentRoom) return;
+
+            const allChat = loadJson(KEYS.chat, {});
+            const roomChat = allChat[currentRoom.id] || [];
+            roomChat.push({
+                sender: `${currentUser.fullName} (${currentUser.roleFa})`,
+                text,
+                time: nowFa()
+            });
+            allChat[currentRoom.id] = roomChat.slice(-80);
+            saveJson(KEYS.chat, allChat);
+            input.value = "";
+            renderChatMessages();
+        }
+
+        function addSystemChatMessage(text) {
+            if (!currentRoom) return;
+            const allChat = loadJson(KEYS.chat, {});
+            const roomChat = allChat[currentRoom.id] || [];
+            roomChat.push({
+                sender: "سیستم کلاس",
+                text,
+                time: nowFa()
+            });
+            allChat[currentRoom.id] = roomChat.slice(-80);
+            saveJson(KEYS.chat, allChat);
+            renderChatMessages();
+        }
+
+        function renderChatMessages() {
+            if (!currentRoom) return;
+            const list = document.getElementById("chat-messages-list");
+            const allChat = loadJson(KEYS.chat, {});
+            const roomChat = allChat[currentRoom.id] || [];
+
+            list.innerHTML = roomChat.map(m => `
+                <div class="chat-bubble">
+                    <div class="chat-sender">${escapeHtml(m.sender)}</div>
+                    <div>${escapeHtml(m.text)}</div>
+                </div>
+            `).join("");
+            list.scrollTop = list.scrollHeight;
+        }
+
+        // ---------------- خروج و ثبت زمان خروج ----------------
+        function updateUserLogRoom(sessionId, roomTitle) {
+            const logs = loadJson(KEYS.logs, []);
+            const item = logs.find(l => l.sessionId === sessionId);
+            if (item) {
+                item.roomTitle = roomTitle;
+                saveJson(KEYS.logs, logs);
+            }
+        }
+
+        function markUserExit(sessionId) {
+            const exitTime = nowFa();
+            const logs = loadJson(KEYS.logs, []);
+            const item = logs.find(l => l.sessionId === sessionId);
+            if (item) {
+                item.exitTime = exitTime;
+                item.status = "خارج‌شده";
+                item.active = false;
+                item.speaking = false;
+                saveJson(KEYS.logs, logs);
+            }
+            const hands = loadJson(KEYS.hands, {});
+            if (hands[sessionId]) {
+                delete hands[sessionId];
+                saveJson(KEYS.hands, hands);
+            }
+            return exitTime;
+        }
+
+        function cleanupRoomMedia() {
+            stopVoiceActivityDetection();
+            unmountScreenShareHost();
+            screenSharing = false;
+            handRaised = false;
+            currentRoom = null;
+        }
+
+        function returnToPortalFromRoom() {
+            if (!currentUser) return;
+            cleanupRoomMedia();
+            currentUser.roomTitle = "در پورتال (انتخاب کلاس)";
+            updateUserLogRoom(currentUser.sessionId, currentUser.roomTitle);
+            openPortalView();
+        }
+
+        function leaveCurrentRoom() {
+            if (!currentUser) return;
+            const name = currentUser.fullName;
+            const exitTime = markUserExit(currentUser.sessionId);
+            cleanupRoomMedia();
+
+            document.getElementById("room-view").classList.add("hidden");
+            document.getElementById("auth-view").classList.remove("hidden");
+            document.getElementById("exit-modal-msg").textContent =
+                `${name} عزیز، خروج شما از کلاس در زمان (${exitTime}) ثبت شد.`;
+            document.getElementById("exit-modal").classList.remove("hidden");
+            currentUser = null;
+        }
+
+        function logoutToLogin() {
+            if (!currentUser) return;
+            const name = currentUser.fullName;
+            const exitTime = markUserExit(currentUser.sessionId);
+            cleanupRoomMedia();
+
+            document.getElementById("portal-view").classList.add("hidden");
+            document.getElementById("auth-view").classList.remove("hidden");
+            document.getElementById("exit-modal-msg").textContent =
+                `${name} عزیز، خروج شما از سامانه در زمان (${exitTime}) ثبت شد.`;
+            document.getElementById("exit-modal").classList.remove("hidden");
+            currentUser = null;
+        }
+
+        function closeExitModal() {
+            document.getElementById("exit-modal").classList.add("hidden");
+        }
+
+        // ---------------- پنل حضور و غیاب مالک ----------------
+        function setOwnerFilter(filterKey, btnEl) {
+            ownerFilter = filterKey;
+            document.querySelectorAll("#portal-owner-tab .filter-btns .btn-ghost").forEach(b => {
+                b.classList.remove("active-tab");
+            });
+            if (btnEl) btnEl.classList.add("active-tab");
+            renderOwnerAttendanceTable();
+        }
+
+        function renderOwnerAttendanceTable() {
+            const logs = loadJson(KEYS.logs, []);
+
+            document.getElementById("stat-total-logs").textContent = logs.length;
+            document.getElementById("stat-801-count").textContent = logs.filter(l => l.classLabel === "801").length;
+            document.getElementById("stat-802-count").textContent = logs.filter(l => l.classLabel === "802").length;
+            document.getElementById("stat-active-now").textContent = logs.filter(l => l.active).length;
+
+            const filtered = logs.filter(item => {
+                if (ownerFilter === "all") return true;
+                if (ownerFilter === "801" || ownerFilter === "802") return item.classLabel === ownerFilter;
+                return item.roleFa === ownerFilter;
+            });
+
+            const tbody = document.getElementById("owner-attendance-tbody");
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--muted);">موردی برای نمایش وجود ندارد.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(item => {
+                const clsBadge = item.classLabel === "801"
+                    ? `<span class="tag-801">801</span>`
+                    : (item.classLabel === "802" ? `<span class="tag-802">802</span>` : escapeHtml(item.classLabel));
+
+                return `
+                    <tr>
+                        <td><strong>${escapeHtml(item.fullName)}</strong></td>
+                        <td>${escapeHtml(item.roleFa)}</td>
+                        <td>${clsBadge}</td>
+                        <td>${escapeHtml(item.roomTitle || "-")}</td>
+                        <td style="color: #6ee7b7;">${escapeHtml(item.entryTime)}</td>
+                        <td>${escapeHtml(item.exitTime)}</td>
+                        <td>${item.active ? `<span class="live-badge">حاضر</span>` : `<span style="color: var(--muted);">خارج‌شده</span>`}</td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        function clearOwnerLogs() {
+            saveJson(KEYS.logs, []);
+            renderOwnerAttendanceTable();
+        }
+
+        function downloadAttendanceCSV() {
+            const logs = loadJson(KEYS.logs, []);
+            const headers = ["نام و نام خانوادگی", "نقش", "کلاس", "کلاس آنلاین", "زمان ورود", "زمان خروج", "وضعیت"];
+            const rows = logs.map(l => [
+                l.fullName,
+                l.roleFa,
+                l.classLabel,
+                l.roomTitle || "-",
+                l.entryTime,
+                l.exitTime,
+                l.active ? "حاضر" : "خارج‌شده"
+            ]);
+
+            const csv = "\uFEFF" + [headers, ...rows]
+                .map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(","))
+                .join("\n");
+
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "hesami_801_802_attendance.csv";
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        // همگام‌سازی بین تب‌های باز در یک مرورگر
+        if (channel) {
+            channel.onmessage = () => {
+                renderRoomsGrid();
+                if (currentRoom) {
+                    renderRoomTiles();
+                    renderHandQueue();
+                    renderChatMessages();
+                }
+                if (currentUser && currentUser.canViewOwnerPanel) {
+                    renderOwnerAttendanceTable();
+                }
+            };
+        }
+
+        window.addEventListener("beforeunload", () => {
+            if (currentUser) {
+                markUserExit(currentUser.sessionId);
+            }
+        });
+    </script>
+</body>
+</html>
