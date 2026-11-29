@@ -686,14 +686,21 @@
 
         #blackboard-canvas {
             width: 100%;
-            height: 330px;
+            height: 310px;
             display: block;
             background: radial-gradient(circle at center, #112d21 0%, #091a13 100%);
             touch-action: none;
             cursor: crosshair;
         }
 
-        /* کادر اشتراک‌گذاری صفحه نمایش (فقط وقتی اشتراک صفحه روشن باشد دیده می‌شود) */
+        /* کادر صوت زنده و اشتراک صفحه */
+        .audio-bridge-box {
+            background: #0d172f;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 18px;
+            overflow: hidden;
+        }
+
         .screenshare-box {
             background: #0a1020;
             border: 1px solid var(--border-strong);
@@ -718,8 +725,10 @@
             background: #030712;
         }
 
-        #remote-audio-container {
-            display: none;
+        #jitsi-audio-mount {
+            width: 100%;
+            height: 120px;
+            background: #070e1f;
         }
 
         /* شبکه کادرهای مربعی شرکت‌کنندگان با حروف اول اسم */
@@ -1141,18 +1150,21 @@
 
         <div class="room-workspace">
             <div class="stage-column">
-                <!-- کادر تخته سیاه کلاس (مشاهده برای همه، نوشتن و رسم برای معلم و مالک) -->
+                <!-- کادر تخته سیاه کلاس (فقط وقتی کاربر دکمه تخته سیاه را بزند باز می‌شود) -->
                 <div id="blackboard-box" class="blackboard-panel hidden">
                     <div class="blackboard-bar">
                         <span style="font-weight: 800; font-size: 0.9rem; color: #a7f3d0;">🖍️ تخته سیاه کلاس</span>
-                        <div id="blackboard-teacher-controls" class="bb-tools hidden">
-                            <button type="button" id="bb-pen-btn" class="bb-tool-btn active" onclick="setBoardTool('pen')">✏️ قلم</button>
-                            <button type="button" id="bb-eraser-btn" class="bb-tool-btn" onclick="setBoardTool('eraser')">🧽 پاک‌کن</button>
-                            <span class="bb-color-dot active" style="background: #ffffff;" onclick="setBoardColor('#ffffff', this)"></span>
-                            <span class="bb-color-dot" style="background: #fde047;" onclick="setBoardColor('#fde047', this)"></span>
-                            <span class="bb-color-dot" style="background: #38bdf8;" onclick="setBoardColor('#38bdf8', this)"></span>
-                            <span class="bb-color-dot" style="background: #f87171;" onclick="setBoardColor('#f87171', this)"></span>
-                            <button type="button" class="bb-tool-btn" style="border-color: rgba(239,68,68,0.5); color: #fca5a5;" onclick="clearBlackboard()">پاک کردن کل تخته</button>
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                            <div id="blackboard-teacher-controls" class="bb-tools hidden">
+                                <button type="button" id="bb-pen-btn" class="bb-tool-btn active" onclick="setBoardTool('pen')">✏️ قلم</button>
+                                <button type="button" id="bb-eraser-btn" class="bb-tool-btn" onclick="setBoardTool('eraser')">🧽 پاک‌کن</button>
+                                <span class="bb-color-dot active" style="background: #ffffff;" onclick="setBoardColor('#ffffff', this)"></span>
+                                <span class="bb-color-dot" style="background: #fde047;" onclick="setBoardColor('#fde047', this)"></span>
+                                <span class="bb-color-dot" style="background: #38bdf8;" onclick="setBoardColor('#38bdf8', this)"></span>
+                                <span class="bb-color-dot" style="background: #f87171;" onclick="setBoardColor('#f87171', this)"></span>
+                                <button type="button" class="bb-tool-btn" style="border-color: rgba(239,68,68,0.5); color: #fca5a5;" onclick="clearBlackboard()">پاک کردن کل تخته</button>
+                            </div>
+                            <button type="button" class="mini-btn mini-dismiss" onclick="toggleBlackboardPanel()">بستن تخته</button>
                         </div>
                     </div>
                     <div id="blackboard-text-controls" class="bb-text-bar hidden">
@@ -1160,6 +1172,15 @@
                         <button type="button" class="chat-send-btn" onclick="writeTextOnBlackboard()">نوشتن روی تخته</button>
                     </div>
                     <canvas id="blackboard-canvas"></canvas>
+                </div>
+
+                <!-- کادر کانال صوتی زنده (فقط وقتی دکمه فعال‌سازی بلندگو یا میکروفون زده شود ظاهر می‌شود) -->
+                <div id="audio-bridge-box" class="audio-bridge-box hidden">
+                    <div class="screenshare-bar">
+                        <span>🔊 کانال صوتی زنده کلاس</span>
+                        <button type="button" class="mini-btn mini-dismiss" onclick="closeAudioBridge()">بستن کادر صوت</button>
+                    </div>
+                    <div id="jitsi-audio-mount"></div>
                 </div>
 
                 <!-- کادر اشتراک‌گذاری صفحه نمایش (فقط وقتی معلم یا مالک صفحه را به اشتراک بگذارد ظاهر می‌شود) -->
@@ -1199,12 +1220,10 @@
             </aside>
         </div>
 
-        <div id="remote-audio-container"></div>
-
         <!-- نوار ابزار کنترل کلاس -->
         <div class="room-controls">
             <button type="button" id="mic-btn" class="ctrl-btn" onclick="toggleMic()">🎙️ میکروفون بسته</button>
-            <button type="button" id="speaker-unlock-btn" class="ctrl-btn active-green" onclick="unlockMobileAudio()">🔊 فعال‌سازی بلندگو</button>
+            <button type="button" id="speaker-unlock-btn" class="ctrl-btn active-green" onclick="openAudioBridge()">🔊 فعال‌سازی بلندگو</button>
             <button type="button" id="hand-btn" class="ctrl-btn" onclick="toggleRaiseHand()">✋ اجازه گرفتن</button>
             <button type="button" id="blackboard-toggle-btn" class="ctrl-btn" onclick="toggleBlackboardPanel()">🖍️ تخته سیاه</button>
             <button type="button" id="share-btn" class="ctrl-btn hidden" onclick="toggleScreenShare()">🖥️ اشتراک‌گذاری صفحه نمایش</button>
@@ -1237,23 +1256,15 @@
         let micEnabled = false;
         let handRaised = false;
         let shareActive = false;
+        let audioBridgeActive = false;
         let jitsiApi = null;
+        let jitsiAudioApi = null;
 
         let localStream = null;
         let audioCtx = null;
         let analyser = null;
         let speakingCheckTimer = null;
         let isCurrentlySpeaking = false;
-
-        /* اتصال صوتی مستقیم WebRTC بین کاربران اتاق */
-        const peerConnections = {};
-        const processedSignalIds = new Set();
-        const RTC_CONFIG = {
-            iceServers: [
-                { urls: "stun:stun.l.google.com:19302" },
-                { urls: "stun:stun1.l.google.com:19302" }
-            ]
-        };
 
         let heartbeatTimer = null;
         let syncPollingTimer = null;
@@ -1286,16 +1297,6 @@
             try {
                 await fetch(`${DB_BASE}/${path}.json`, {
                     method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(data)
-                });
-            } catch (e) {}
-        }
-
-        async function dbPost(path, data) {
-            try {
-                await fetch(`${DB_BASE}/${path}.json`, {
-                    method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(data)
                 });
@@ -1436,8 +1437,9 @@
                 renderRoomParticipants();
                 renderRaiseHandQueue();
                 renderChatMessages();
-                await syncWebRTCAudioPeers();
-                await syncBlackboardFromCloud();
+                if (boardOpen) {
+                    await syncBlackboardFromCloud();
+                }
             }
         }
 
@@ -1644,7 +1646,6 @@
             saveRooms(rooms);
             dbPut(`roomStates/${roomId}`, null);
             dbPut(`boards/${roomId}`, null);
-            dbPut(`signals/${roomId}`, null);
             renderRoomsList();
         }
 
@@ -1770,7 +1771,7 @@
         function pruneInactiveParticipants(state) {
             const now = Date.now();
             Object.keys(state.participants).forEach(uid => {
-                if (now - (state.participants[uid].lastSeen || 0) > 25000) {
+                if (now - (state.participants[uid].lastSeen || 0) > 60000) {
                     delete state.participants[uid];
                     delete state.hands[uid];
                 }
@@ -1798,9 +1799,9 @@
             micEnabled = false;
             handRaised = false;
             shareActive = false;
+            audioBridgeActive = false;
             boardOpen = false;
             lastRenderedBoardHash = "";
-            processedSignalIds.clear();
 
             state.participants[currentUser.id] = {
                 id: currentUser.id,
@@ -1847,17 +1848,15 @@
 
             document.getElementById("blackboard-box").classList.add("hidden");
             document.getElementById("blackboard-toggle-btn").classList.remove("active-blue");
+            document.getElementById("audio-bridge-box").classList.add("hidden");
             document.getElementById("screenshare-box").classList.add("hidden");
             updateControlButtonsUI();
             renderRoomParticipants();
             renderRaiseHandQueue();
             renderChatMessages();
-
             initBlackboardCanvas();
-            await syncWebRTCAudioPeers();
-            await syncBlackboardFromCloud();
 
-            heartbeatTimer = setInterval(sendParticipantHeartbeat, 4000);
+            heartbeatTimer = setInterval(sendParticipantHeartbeat, 5000);
         }
 
         function sendParticipantHeartbeat() {
@@ -1874,198 +1873,72 @@
             renderRaiseHandQueue();
         }
 
-        /* ================= پخش زنده صوت با WebRTC و بلندگوی گوشی ================= */
-        function unlockMobileAudio() {
+        /* ================= کانال صوتی کلاس (Jitsi سبک و قابل کنترل) ================= */
+        function openAudioBridge() {
+            if (!currentRoomId || !currentUser) return;
+            const box = document.getElementById("audio-bridge-box");
+            const mount = document.getElementById("jitsi-audio-mount");
+            box.classList.remove("hidden");
+
             try {
                 const Ctx = window.AudioContext || window.webkitAudioContext;
                 if (Ctx) {
                     if (!audioCtx) audioCtx = new Ctx();
-                    if (audioCtx.state === "suspended") {
-                        audioCtx.resume();
-                    }
-                    const osc = audioCtx.createOscillator();
-                    const gain = audioCtx.createGain();
-                    gain.gain.value = 0.0001;
-                    osc.connect(gain);
-                    gain.connect(audioCtx.destination);
-                    osc.start();
-                    osc.stop(audioCtx.currentTime + 0.05);
+                    if (audioCtx.state === "suspended") audioCtx.resume();
                 }
             } catch (e) {}
 
-            document.querySelectorAll("#remote-audio-container audio").forEach(audioEl => {
-                audioEl.muted = false;
-                audioEl.volume = 1.0;
-                audioEl.play().catch(() => {});
-            });
-
-            const statusEl = document.getElementById("audio-stream-status");
-            if (statusEl) {
-                statusEl.textContent = "🔊 بلندگو و صوت زنده فعال شد";
-            }
-        }
-
-        function getOrCreatePeerConnection(peerId) {
-            if (peerConnections[peerId]) {
-                return peerConnections[peerId];
-            }
-
-            const pc = new RTCPeerConnection(RTC_CONFIG);
-            peerConnections[peerId] = pc;
-
-            if (localStream) {
-                localStream.getAudioTracks().forEach(track => {
-                    pc.addTrack(track, localStream);
+            if (!audioBridgeActive && typeof JitsiMeetExternalAPI !== "undefined") {
+                audioBridgeActive = true;
+                mount.innerHTML = "";
+                const roomSlug = `HessamiEighth_${currentRoomId.replace(/[^a-zA-Z0-9]/g, "")}`;
+                jitsiAudioApi = new JitsiMeetExternalAPI("meet.jit.si", {
+                    roomName: roomSlug,
+                    width: "100%",
+                    height: 120,
+                    parentNode: mount,
+                    userInfo: { displayName: currentUser.fullName },
+                    configOverwrite: {
+                        prejoinPageEnabled: false,
+                        startWithAudioMuted: !micEnabled,
+                        startWithVideoMuted: true,
+                        disableDeepLinking: true
+                    },
+                    interfaceConfigOverwrite: {
+                        TOOLBAR_BUTTONS: ["microphone", "hangup"]
+                    }
                 });
             }
 
-            pc.ontrack = (event) => {
-                const stream = event.streams && event.streams[0];
-                if (!stream) return;
-
-                let audioEl = document.getElementById(`remote-audio-${peerId}`);
-                if (!audioEl) {
-                    audioEl = document.createElement("audio");
-                    audioEl.id = `remote-audio-${peerId}`;
-                    audioEl.autoplay = true;
-                    audioEl.playsInline = true;
-                    audioEl.controls = false;
-                    audioEl.volume = 1.0;
-                    document.getElementById("remote-audio-container").appendChild(audioEl);
-                }
-
-                if (audioEl.srcObject !== stream) {
-                    audioEl.srcObject = stream;
-                }
-                audioEl.muted = false;
-                audioEl.volume = 1.0;
-                audioEl.play().catch(() => {});
-
-                const statusEl = document.getElementById("audio-stream-status");
-                if (statusEl) {
-                    statusEl.textContent = "🔊 صدای زنده در حال پخش است";
-                }
-            };
-
-            pc.onicecandidate = (event) => {
-                if (event.candidate && currentRoomId && currentUser) {
-                    dbPost(`signals/${currentRoomId}`, {
-                        from: currentUser.id,
-                        to: peerId,
-                        type: "ice",
-                        candidate: event.candidate.toJSON(),
-                        ts: Date.now()
-                    });
-                }
-            };
-
-            return pc;
+            const statusEl = document.getElementById("audio-stream-status");
+            if (statusEl) statusEl.textContent = "🔊 کانال صوتی فعال است";
         }
 
-        async function attachLocalStreamToPeers() {
-            if (!localStream) return;
-            for (const [peerId, pc] of Object.entries(peerConnections)) {
-                const senders = pc.getSenders();
-                const hasAudioSender = senders.some(s => s.track && s.track.kind === "audio");
-                if (!hasAudioSender) {
-                    localStream.getAudioTracks().forEach(track => {
-                        pc.addTrack(track, localStream);
-                    });
-                }
-                if (currentRoomId && currentUser && currentUser.id < peerId) {
-                    try {
-                        const offer = await pc.createOffer();
-                        await pc.setLocalDescription(offer);
-                        await dbPost(`signals/${currentRoomId}`, {
-                            from: currentUser.id,
-                            to: peerId,
-                            type: "offer",
-                            sdp: pc.localDescription,
-                            ts: Date.now()
-                        });
-                    } catch (e) {}
-                }
+        function closeAudioBridge() {
+            audioBridgeActive = false;
+            if (jitsiAudioApi) {
+                try { jitsiAudioApi.dispose(); } catch (e) {}
+                jitsiAudioApi = null;
             }
-        }
-
-        async function syncWebRTCAudioPeers() {
-            if (!currentRoomId || !currentUser) return;
-            const state = pruneInactiveParticipants(getRoomState(currentRoomId));
-            const peerIds = Object.keys(state.participants || {}).filter(id => id !== currentUser.id);
-
-            for (const peerId of peerIds) {
-                const pc = getOrCreatePeerConnection(peerId);
-                if (currentUser.id < peerId && pc.signalingState === "stable" && !pc.remoteDescription && !pc.localDescription) {
-                    try {
-                        const offer = await pc.createOffer();
-                        await pc.setLocalDescription(offer);
-                        await dbPost(`signals/${currentRoomId}`, {
-                            from: currentUser.id,
-                            to: peerId,
-                            type: "offer",
-                            sdp: pc.localDescription,
-                            ts: Date.now()
-                        });
-                    } catch (e) {}
-                }
-            }
-
-            const signalsObj = await dbGet(`signals/${currentRoomId}`);
-            if (!signalsObj || typeof signalsObj !== "object") return;
-
-            for (const [sigId, sig] of Object.entries(signalsObj)) {
-                if (!sig || processedSignalIds.has(sigId)) continue;
-                if (sig.to !== currentUser.id) continue;
-                processedSignalIds.add(sigId);
-
-                const pc = getOrCreatePeerConnection(sig.from);
-                try {
-                    if (sig.type === "offer" && sig.sdp) {
-                        await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
-                        const answer = await pc.createAnswer();
-                        await pc.setLocalDescription(answer);
-                        await dbPost(`signals/${currentRoomId}`, {
-                            from: currentUser.id,
-                            to: sig.from,
-                            type: "answer",
-                            sdp: pc.localDescription,
-                            ts: Date.now()
-                        });
-                    } else if (sig.type === "answer" && sig.sdp && pc.signalingState === "have-local-offer") {
-                        await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
-                    } else if (sig.type === "ice" && sig.candidate && pc.remoteDescription) {
-                        await pc.addIceCandidate(new RTCIceCandidate(sig.candidate));
-                    }
-                } catch (e) {}
-            }
-        }
-
-        function cleanupWebRTCAudio() {
-            Object.keys(peerConnections).forEach(peerId => {
-                try { peerConnections[peerId].close(); } catch (e) {}
-                delete peerConnections[peerId];
-            });
-            const container = document.getElementById("remote-audio-container");
-            if (container) container.innerHTML = "";
-            processedSignalIds.clear();
+            const mount = document.getElementById("jitsi-audio-mount");
+            if (mount) mount.innerHTML = "";
+            document.getElementById("audio-bridge-box").classList.add("hidden");
         }
 
         /* ================= میکروفون و تشخیص صحبت ================= */
         async function toggleMic() {
-            unlockMobileAudio();
             if (!micEnabled) {
                 try {
-                    localStream = await navigator.mediaDevices.getUserMedia({
-                        audio: {
-                            echoCancellation: true,
-                            noiseSuppression: true,
-                            autoGainControl: true
-                        }
-                    });
+                    localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
                     micEnabled = true;
                     startVoiceActivityDetection(localStream);
-                    await attachLocalStreamToPeers();
-                    await syncWebRTCAudioPeers();
+                    if (!audioBridgeActive) {
+                        openAudioBridge();
+                    } else if (jitsiAudioApi) {
+                        jitsiAudioApi.isAudioMuted().then(muted => {
+                            if (muted) jitsiAudioApi.executeCommand("toggleAudio");
+                        }).catch(() => {});
+                    }
                 } catch (err) {
                     alert("دسترسی به میکروفون داده نشد یا مرورگر اجازه نداد.");
                     return;
@@ -2073,6 +1946,11 @@
             } else {
                 micEnabled = false;
                 stopVoiceActivityDetection();
+                if (jitsiAudioApi) {
+                    jitsiAudioApi.isAudioMuted().then(muted => {
+                        if (!muted) jitsiAudioApi.executeCommand("toggleAudio");
+                    }).catch(() => {});
+                }
             }
 
             updateControlButtonsUI();
@@ -2101,7 +1979,7 @@
                         isCurrentlySpeaking = speakingNow;
                         sendParticipantHeartbeat();
                     }
-                }, 350);
+                }, 400);
             } catch (e) {}
         }
 
@@ -2266,15 +2144,11 @@
             const canvas = document.getElementById("blackboard-canvas");
             if (!canvas) return;
             const rect = canvas.getBoundingClientRect();
-            const targetW = Math.max(Math.floor(rect.width || 760), 320);
-            const targetH = 330;
+            const targetW = Math.min(Math.max(Math.floor(rect.width || 720), 320), 900);
+            const targetH = 310;
             if (canvas.width !== targetW || canvas.height !== targetH) {
-                const prevData = canvas.toDataURL();
                 canvas.width = targetW;
                 canvas.height = targetH;
-                const img = new Image();
-                img.onload = () => canvas.getContext("2d").drawImage(img, 0, 0);
-                img.src = prevData;
             }
 
             if (canvas.dataset.bound === "1") return;
@@ -2384,17 +2258,9 @@
         }
 
         async function syncBlackboardFromCloud(forceDraw = false) {
-            if (!currentRoomId || isDrawingBoard) return;
+            if (!currentRoomId || !boardOpen || isDrawingBoard) return;
             const boardData = await dbGet(`boards/${currentRoomId}`);
             if (!boardData || !boardData.image) return;
-
-            if (!boardOpen) {
-                boardOpen = true;
-                document.getElementById("blackboard-box").classList.remove("hidden");
-                document.getElementById("blackboard-toggle-btn").classList.add("active-blue");
-                initBlackboardCanvas();
-            }
-
             if (!forceDraw && boardData.image === lastRenderedBoardHash) return;
             lastRenderedBoardHash = boardData.image;
 
@@ -2507,7 +2373,7 @@
                 heartbeatTimer = null;
             }
             stopVoiceActivityDetection();
-            cleanupWebRTCAudio();
+            closeAudioBridge();
 
             if (jitsiApi) {
                 jitsiApi.dispose();
@@ -2569,8 +2435,8 @@
                 .replace(/"/g, "&quot;");
         }
 
-        /* همگام‌سازی خودکار داده‌ها بین دستگاه‌ها و تب‌ها */
-        syncPollingTimer = setInterval(syncFromCloud, 2500);
+        /* همگام‌سازی سبک و پایدار داده‌ها بین دستگاه‌ها و تب‌ها */
+        syncPollingTimer = setInterval(syncFromCloud, 5000);
 
         window.addEventListener("storage", (event) => {
             if (event.key === STORAGE_KEYS.ROOMS && currentUser && !currentRoomId) {
