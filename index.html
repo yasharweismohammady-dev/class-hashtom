@@ -718,16 +718,8 @@
             background: #030712;
         }
 
-        /* فریم صوتی پس‌زمینه برای انتقال صدای زنده بدون به هم زدن صفحه */
-        #jitsi-audio-hidden-mount {
-            position: fixed;
-            width: 1px;
-            height: 1px;
-            opacity: 0;
-            pointer-events: none;
-            overflow: hidden;
-            bottom: 0;
-            right: 0;
+        #remote-audio-container {
+            display: none;
         }
 
         /* شبکه کادرهای مربعی شرکت‌کنندگان با حروف اول اسم */
@@ -1207,8 +1199,7 @@
             </aside>
         </div>
 
-        <!-- فریم صوتی پس‌زمینه برای انتقال صدای زنده بین دستگاه‌ها -->
-        <div id="jitsi-audio-hidden-mount"></div>
+        <div id="remote-audio-container"></div>
 
         <!-- نوار ابزار کنترل کلاس -->
         <div class="room-controls">
@@ -1247,13 +1238,22 @@
         let handRaised = false;
         let shareActive = false;
         let jitsiApi = null;
-        let jitsiAudioApi = null;
 
         let localStream = null;
         let audioCtx = null;
         let analyser = null;
         let speakingCheckTimer = null;
         let isCurrentlySpeaking = false;
+
+        /* اتصال صوتی مستقیم WebRTC بین کاربران اتاق */
+        const peerConnections = {};
+        const processedSignalIds = new Set();
+        const RTC_CONFIG = {
+            iceServers: [
+                { urls: "stun:stun.l.google.com:19302" },
+                { urls: "stun:stun1.l.google.com:19302" }
+            ]
+        };
 
         let heartbeatTimer = null;
         let syncPollingTimer = null;
@@ -1286,6 +1286,16 @@
             try {
                 await fetch(`${DB_BASE}/${path}.json`, {
                     method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+            } catch (e) {}
+        }
+
+        async function dbPost(path, data) {
+            try {
+                await fetch(`${DB_BASE}/${path}.json`, {
+                    method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(data)
                 });
@@ -1426,6 +1436,7 @@
                 renderRoomParticipants();
                 renderRaiseHandQueue();
                 renderChatMessages();
+                await syncWebRTCAudioPeers();
                 await syncBlackboardFromCloud();
             }
         }
@@ -1633,6 +1644,7 @@
             saveRooms(rooms);
             dbPut(`roomStates/${roomId}`, null);
             dbPut(`boards/${roomId}`, null);
+            dbPut(`signals/${roomId}`, null);
             renderRoomsList();
         }
 
@@ -1788,6 +1800,7 @@
             shareActive = false;
             boardOpen = false;
             lastRenderedBoardHash = "";
+            processedSignalIds.clear();
 
             state.participants[currentUser.id] = {
                 id: currentUser.id,
@@ -1801,7 +1814,6 @@
             };
             saveRoomState(roomId, state);
 
-            // به‌روزرسانی نام کلاس در گزارش حضور و غیاب
             const logs = getAttendanceLogs();
             const logItem = logs.find(l => l.logId === currentLogId);
             if (logItem) {
@@ -1823,7 +1835,6 @@
                 shareBtn.classList.add("hidden");
             }
 
-            // تنظیم دسترسی تخته سیاه برای معلم و مالک
             const bbTeacherControls = document.getElementById("blackboard-teacher-controls");
             const bbTextControls = document.getElementById("blackboard-text-controls");
             if (currentUser.role === "teacher" || currentUser.role === "owner") {
@@ -1842,9 +1853,8 @@
             renderRaiseHandQueue();
             renderChatMessages();
 
-            // راه‌اندازی اتصال صوتی زنده در پس‌زمینه برای شنیدن ویس در گوشی و کامپیوتر
-            startLiveRoomAudioBridge(roomId);
             initBlackboardCanvas();
+            await syncWebRTCAudioPeers();
             await syncBlackboardFromCloud();
 
             heartbeatTimer = setInterval(sendParticipantHeartbeat, 4000);
@@ -1864,7 +1874,7 @@
             renderRaiseHandQueue();
         }
 
-        /* ================= پخش زنده صوت کلاس (انتقال صدا به گوشی و کامپیوتر) ================= */
+        /* ================= پخش زنده صوت با WebRTC و بلندگوی گوشی ================= */
         function unlockMobileAudio() {
             try {
                 const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -1883,12 +1893,10 @@
                 }
             } catch (e) {}
 
-            document.querySelectorAll("audio, video").forEach(el => {
-                try {
-                    el.muted = false;
-                    el.volume = 1;
-                    el.play().catch(() => {});
-                } catch (e) {}
+            document.querySelectorAll("#remote-audio-container audio").forEach(audioEl => {
+                audioEl.muted = false;
+                audioEl.volume = 1.0;
+                audioEl.play().catch(() => {});
             });
 
             const statusEl = document.getElementById("audio-stream-status");
@@ -1897,51 +1905,149 @@
             }
         }
 
-        function startLiveRoomAudioBridge(roomId) {
-            stopLiveRoomAudioBridge();
-            const mount = document.getElementById("jitsi-audio-hidden-mount");
-            if (!mount || typeof JitsiMeetExternalAPI === "undefined") return;
+        function getOrCreatePeerConnection(peerId) {
+            if (peerConnections[peerId]) {
+                return peerConnections[peerId];
+            }
 
-            const audioRoomName = `HessamiEighthAudio_${roomId.replace(/[^a-zA-Z0-9]/g, "")}`;
-            try {
-                jitsiAudioApi = new JitsiMeetExternalAPI("meet.jit.si", {
-                    roomName: audioRoomName,
-                    width: 1,
-                    height: 1,
-                    parentNode: mount,
-                    userInfo: { displayName: currentUser.fullName },
-                    configOverwrite: {
-                        prejoinPageEnabled: false,
-                        startWithAudioMuted: true,
-                        startWithVideoMuted: true,
-                        disableDeepLinking: true,
-                        enableNoAudioDetection: false,
-                        enableNoisyMicDetection: false
-                    },
-                    interfaceConfigOverwrite: {
-                        TOOLBAR_BUTTONS: []
-                    }
-                });
+            const pc = new RTCPeerConnection(RTC_CONFIG);
+            peerConnections[peerId] = pc;
 
-                jitsiAudioApi.addListener("videoConferenceJoined", () => {
-                    const statusEl = document.getElementById("audio-stream-status");
-                    if (statusEl) statusEl.textContent = "🔊 کانال صوتی کلاس متصل شد";
-                    if (micEnabled) {
-                        jitsiAudioApi.isAudioMuted().then(muted => {
-                            if (muted) jitsiAudioApi.executeCommand("toggleAudio");
-                        }).catch(() => {});
-                    }
+            if (localStream) {
+                localStream.getAudioTracks().forEach(track => {
+                    pc.addTrack(track, localStream);
                 });
-            } catch (e) {}
+            }
+
+            pc.ontrack = (event) => {
+                const stream = event.streams && event.streams[0];
+                if (!stream) return;
+
+                let audioEl = document.getElementById(`remote-audio-${peerId}`);
+                if (!audioEl) {
+                    audioEl = document.createElement("audio");
+                    audioEl.id = `remote-audio-${peerId}`;
+                    audioEl.autoplay = true;
+                    audioEl.playsInline = true;
+                    audioEl.controls = false;
+                    audioEl.volume = 1.0;
+                    document.getElementById("remote-audio-container").appendChild(audioEl);
+                }
+
+                if (audioEl.srcObject !== stream) {
+                    audioEl.srcObject = stream;
+                }
+                audioEl.muted = false;
+                audioEl.volume = 1.0;
+                audioEl.play().catch(() => {});
+
+                const statusEl = document.getElementById("audio-stream-status");
+                if (statusEl) {
+                    statusEl.textContent = "🔊 صدای زنده در حال پخش است";
+                }
+            };
+
+            pc.onicecandidate = (event) => {
+                if (event.candidate && currentRoomId && currentUser) {
+                    dbPost(`signals/${currentRoomId}`, {
+                        from: currentUser.id,
+                        to: peerId,
+                        type: "ice",
+                        candidate: event.candidate.toJSON(),
+                        ts: Date.now()
+                    });
+                }
+            };
+
+            return pc;
         }
 
-        function stopLiveRoomAudioBridge() {
-            if (jitsiAudioApi) {
-                try { jitsiAudioApi.dispose(); } catch (e) {}
-                jitsiAudioApi = null;
+        async function attachLocalStreamToPeers() {
+            if (!localStream) return;
+            for (const [peerId, pc] of Object.entries(peerConnections)) {
+                const senders = pc.getSenders();
+                const hasAudioSender = senders.some(s => s.track && s.track.kind === "audio");
+                if (!hasAudioSender) {
+                    localStream.getAudioTracks().forEach(track => {
+                        pc.addTrack(track, localStream);
+                    });
+                }
+                if (currentRoomId && currentUser && currentUser.id < peerId) {
+                    try {
+                        const offer = await pc.createOffer();
+                        await pc.setLocalDescription(offer);
+                        await dbPost(`signals/${currentRoomId}`, {
+                            from: currentUser.id,
+                            to: peerId,
+                            type: "offer",
+                            sdp: pc.localDescription,
+                            ts: Date.now()
+                        });
+                    } catch (e) {}
+                }
             }
-            const mount = document.getElementById("jitsi-audio-hidden-mount");
-            if (mount) mount.innerHTML = "";
+        }
+
+        async function syncWebRTCAudioPeers() {
+            if (!currentRoomId || !currentUser) return;
+            const state = pruneInactiveParticipants(getRoomState(currentRoomId));
+            const peerIds = Object.keys(state.participants || {}).filter(id => id !== currentUser.id);
+
+            for (const peerId of peerIds) {
+                const pc = getOrCreatePeerConnection(peerId);
+                if (currentUser.id < peerId && pc.signalingState === "stable" && !pc.remoteDescription && !pc.localDescription) {
+                    try {
+                        const offer = await pc.createOffer();
+                        await pc.setLocalDescription(offer);
+                        await dbPost(`signals/${currentRoomId}`, {
+                            from: currentUser.id,
+                            to: peerId,
+                            type: "offer",
+                            sdp: pc.localDescription,
+                            ts: Date.now()
+                        });
+                    } catch (e) {}
+                }
+            }
+
+            const signalsObj = await dbGet(`signals/${currentRoomId}`);
+            if (!signalsObj || typeof signalsObj !== "object") return;
+
+            for (const [sigId, sig] of Object.entries(signalsObj)) {
+                if (!sig || processedSignalIds.has(sigId)) continue;
+                if (sig.to !== currentUser.id) continue;
+                processedSignalIds.add(sigId);
+
+                const pc = getOrCreatePeerConnection(sig.from);
+                try {
+                    if (sig.type === "offer" && sig.sdp) {
+                        await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+                        const answer = await pc.createAnswer();
+                        await pc.setLocalDescription(answer);
+                        await dbPost(`signals/${currentRoomId}`, {
+                            from: currentUser.id,
+                            to: sig.from,
+                            type: "answer",
+                            sdp: pc.localDescription,
+                            ts: Date.now()
+                        });
+                    } else if (sig.type === "answer" && sig.sdp && pc.signalingState === "have-local-offer") {
+                        await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+                    } else if (sig.type === "ice" && sig.candidate && pc.remoteDescription) {
+                        await pc.addIceCandidate(new RTCIceCandidate(sig.candidate));
+                    }
+                } catch (e) {}
+            }
+        }
+
+        function cleanupWebRTCAudio() {
+            Object.keys(peerConnections).forEach(peerId => {
+                try { peerConnections[peerId].close(); } catch (e) {}
+                delete peerConnections[peerId];
+            });
+            const container = document.getElementById("remote-audio-container");
+            if (container) container.innerHTML = "";
+            processedSignalIds.clear();
         }
 
         /* ================= میکروفون و تشخیص صحبت ================= */
@@ -1949,14 +2055,17 @@
             unlockMobileAudio();
             if (!micEnabled) {
                 try {
-                    localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    localStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true
+                        }
+                    });
                     micEnabled = true;
                     startVoiceActivityDetection(localStream);
-                    if (jitsiAudioApi) {
-                        jitsiAudioApi.isAudioMuted().then(muted => {
-                            if (muted) jitsiAudioApi.executeCommand("toggleAudio");
-                        }).catch(() => {});
-                    }
+                    await attachLocalStreamToPeers();
+                    await syncWebRTCAudioPeers();
                 } catch (err) {
                     alert("دسترسی به میکروفون داده نشد یا مرورگر اجازه نداد.");
                     return;
@@ -1964,11 +2073,6 @@
             } else {
                 micEnabled = false;
                 stopVoiceActivityDetection();
-                if (jitsiAudioApi) {
-                    jitsiAudioApi.isAudioMuted().then(muted => {
-                        if (!muted) jitsiAudioApi.executeCommand("toggleAudio");
-                    }).catch(() => {});
-                }
             }
 
             updateControlButtonsUI();
@@ -2403,7 +2507,7 @@
                 heartbeatTimer = null;
             }
             stopVoiceActivityDetection();
-            stopLiveRoomAudioBridge();
+            cleanupWebRTCAudio();
 
             if (jitsiApi) {
                 jitsiApi.dispose();
