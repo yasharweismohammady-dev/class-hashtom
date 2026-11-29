@@ -10,7 +10,7 @@
         :root {
             --bg-0: #060b19;
             --bg-1: #0c1428;
-            --surface: rgba(18, 28, 54, 0.82);
+            --surface: rgba(18, 28, 54, 0.85);
             --surface-solid: #121c36;
             --surface-elevated: #192647;
             --border: rgba(148, 163, 184, 0.16);
@@ -274,7 +274,7 @@
             text-align: center;
         }
 
-        /* ================= پورتال اصلی (ساخت کلاس / لیست کلاس‌ها / پنل مالک) ================= */
+        /* ================= پورتال اصلی ================= */
         #portal-view {
             min-height: 100vh;
             display: flex;
@@ -582,22 +582,6 @@
             font-weight: 800;
         }
 
-        .tag-801 {
-            background: rgba(59, 130, 246, 0.2);
-            color: #93c5fd;
-            padding: 3px 9px;
-            border-radius: 8px;
-            font-weight: 700;
-        }
-
-        .tag-802 {
-            background: rgba(6, 182, 212, 0.2);
-            color: #67e8f9;
-            padding: 3px 9px;
-            border-radius: 8px;
-            font-weight: 700;
-        }
-
         /* ================= محیط کلاس (بدون تصویر - کادرهای مربعی شبیه گوگل میت) ================= */
         #room-view {
             min-height: 100vh;
@@ -762,7 +746,6 @@
             margin-top: 2px;
         }
 
-        /* سایدبار اجازه گرفتن و چت */
         .side-panel {
             background: var(--surface-solid);
             border-right: 1px solid var(--border);
@@ -852,7 +835,6 @@
             outline: none;
         }
 
-        /* نوار کنترل پایین شبیه گوگل میت */
         .meet-controls-bar {
             background: var(--surface-solid);
             border-top: 1px solid var(--border);
@@ -906,7 +888,6 @@
             font-weight: 800;
         }
 
-        /* مودال خروج */
         .modal-backdrop {
             position: fixed;
             inset: 0;
@@ -984,7 +965,6 @@
                 <input type="text" id="input-fullname" class="text-input" placeholder="برای مثال یاشار ویس محمدی">
             </div>
 
-            <!-- تنظیمات دانش‌آموز -->
             <div id="student-auth-box">
                 <span class="field-label">کدوم کلاس هستی؟</span>
                 <div class="class-two-choice">
@@ -993,7 +973,6 @@
                 </div>
             </div>
 
-            <!-- تنظیمات معلم -->
             <div id="teacher-auth-box" class="hidden">
                 <div class="input-box">
                     <label class="field-label" for="input-teacher-pass">رمز اختصاصی معلمان:</label>
@@ -1002,7 +981,6 @@
                 </div>
             </div>
 
-            <!-- تنظیمات مالک -->
             <div id="owner-auth-box" class="hidden">
                 <div class="input-box">
                     <label class="field-label" for="input-owner-pass">رمز ورود مالک:</label>
@@ -1011,7 +989,7 @@
                 </div>
             </div>
 
-            <button type="button" class="primary-btn" onclick="handleLogin()">ثبت ورود و ادامه</button>
+            <button type="button" class="primary-btn" id="login-submit-btn" onclick="handleLogin()">ثبت ورود و ادامه</button>
             <div id="auth-error" class="error-box hidden"></div>
         </div>
     </section>
@@ -1036,12 +1014,10 @@
                     <strong id="attendance-welcome-msg">حضور شما ثبت شد.</strong>
                     <div id="attendance-time-sub" style="font-size: 0.82rem; color: var(--muted); margin-top: 4px;"></div>
                 </div>
-                <span class="live-badge">ثبت‌شده در سیستم</span>
+                <span class="live-badge">همگام آنلاین با دیتابیس</span>
             </div>
 
-            <!-- تب کلاس‌های آنلاین -->
             <div id="portal-classes-tab">
-                <!-- فرم ساخت کلاس مخصوص معلم -->
                 <div id="teacher-create-card" class="panel-card hidden" style="margin-bottom: 22px;">
                     <div class="panel-title">
                         <span>ساخت کلاس آنلاین جدید (ویژه معلم)</span>
@@ -1064,7 +1040,6 @@
                     </form>
                 </div>
 
-                <!-- لیست کلاس‌های ساخته شده -->
                 <div class="panel-card">
                     <div class="panel-title">
                         <span>کلاس‌های آنلاین فعال مدرسه حسامی</span>
@@ -1074,7 +1049,6 @@
                 </div>
             </div>
 
-            <!-- تب پنل حضور و غیاب مخصوص مالک -->
             <div id="portal-owner-tab" class="panel-card hidden">
                 <div class="panel-title">
                     <span>پنل جامع حضور و غیاب (مالک)</span>
@@ -1131,7 +1105,7 @@
         </main>
     </section>
 
-    <!-- ==================== ۳. محیط کلاس (مربعی بدون تصویر شبیه گوگل میت) ==================== -->
+    <!-- ==================== ۳. محیط کلاس ==================== -->
     <section id="room-view" class="hidden">
         <header class="room-topbar">
             <div class="brand-group">
@@ -1146,7 +1120,6 @@
         </header>
 
         <div class="room-stage" id="room-stage">
-            <!-- بخش کادرهای مربعی و اشتراک صفحه -->
             <div class="tiles-area">
                 <div id="screen-share-stage" class="screen-share-stage hidden">
                     <div class="screen-share-header">
@@ -1159,7 +1132,6 @@
                 <div id="meet-tiles-grid" class="meet-tiles-grid"></div>
             </div>
 
-            <!-- پنل کناری: صف اجازه گرفتن و چت -->
             <aside class="side-panel">
                 <div class="side-section">
                     <div class="side-section-title">✋ صف اجازه گرفتن</div>
@@ -1179,7 +1151,6 @@
             </aside>
         </div>
 
-        <!-- نوار ابزار پایین -->
         <footer class="meet-controls-bar">
             <button type="button" class="ctrl-btn" id="btn-toggle-mic" onclick="toggleMic()">🔇 میکروفون بسته</button>
             <button type="button" class="ctrl-btn" id="btn-raise-hand" onclick="toggleRaiseHand()">✋ اجازه گرفتن</button>
@@ -1189,7 +1160,6 @@
         </footer>
     </section>
 
-    <!-- مودال پیام خروج -->
     <div id="exit-modal" class="modal-backdrop hidden">
         <div class="modal-card">
             <h3 style="color: #60a5fa; margin-bottom: 10px; font-size: 1.15rem;">خروج از کلاس ثبت شد</h3>
@@ -1199,26 +1169,41 @@
     </div>
 
     <script>
-        // ============================================================
-        // تنظیمات اصلی مدرسه حسامی (این مقادیر را می‌توانید تغییر دهید)
-        // ============================================================
         const CONFIG = {
-            ownerPassword: "yashar7360", // رمز مالک
-            teacherPassword: "teacher1405",     // رمز معلمان
-            maxCapacity: 80
+            ownerPassword: "yashar7360",
+            teacherPassword: "t-1405",
+            maxCapacity: 80,
+            dbBaseUrl: "https://hesami-hashtom-default-rtdb.firebaseio.com"
         };
 
-        const KEYS = {
-            rooms: "hesami_8th_rooms_v1",
-            logs: "hesami_8th_logs_v1",
-            chat: "hesami_8th_chat_v1",
-            hands: "hesami_8th_hands_v1"
-        };
+        const DEFAULT_ROOMS = [
+            {
+                id: "room_801_default",
+                title: "کلاس آنلاین ۸۰۱ (پایه هشتم)",
+                targetClass: "801",
+                teacherName: "دبیر مدرسه حسامی",
+                createdAt: "",
+                capacity: CONFIG.maxCapacity
+            },
+            {
+                id: "room_802_default",
+                title: "کلاس آنلاین ۸۰۲ (پایه هشتم)",
+                targetClass: "802",
+                teacherName: "دبیر مدرسه حسامی",
+                createdAt: "",
+                capacity: CONFIG.maxCapacity
+            }
+        ];
 
-        const channel = ("BroadcastChannel" in window) ? new BroadcastChannel("hesami_8th_sync_channel") : null;
+        let stateCache = {
+            rooms: [...DEFAULT_ROOMS],
+            logs: [],
+            chat: {},
+            hands: {}
+        };
 
         let authState = {
-            role: "student", // student | teacher | owner
+            role: "student",
             studentClass: "801"
         };
 
@@ -1233,6 +1218,7 @@
         let analyser = null;
         let micStream = null;
         let speakingTimer = null;
+        let pollTimer = null;
 
         function nowFa() {
             return new Date().toLocaleString("fa-IR", {
@@ -1250,48 +1236,84 @@
             return cleaned ? cleaned.charAt(0) : "؟";
         }
 
-        function loadJson(key, fallback) {
+        function escapeHtml(str) {
+            return String(str || "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#39;");
+        }
+
+        async function dbGet(path) {
             try {
-                const raw = localStorage.getItem(key);
-                return raw ? JSON.parse(raw) : fallback;
+                const res = await fetch(`${CONFIG.dbBaseUrl}/${path}.json`, { cache: "no-store" });
+                if (!res.ok) return null;
+                return await res.json();
             } catch {
-                return fallback;
+                return null;
             }
         }
 
-        function saveJson(key, val) {
-            localStorage.setItem(key, JSON.stringify(val));
-            if (channel) {
-                channel.postMessage({ type: "sync", key, val });
+        async function dbPut(path, data) {
+            try {
+                await fetch(`${CONFIG.dbBaseUrl}/${path}.json`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+            } catch {
+                // حفظ کش محلی در صورت قطع موقت اینترنت
             }
         }
 
-        function ensureDefaultRooms() {
-            const existing = loadJson(KEYS.rooms, null);
-            if (!existing) {
-                const defaults = [
-                    {
-                        id: "room_801_default",
-                        title: "کلاس آنلاین ۸۰۱ (پایه هشتم)",
-                        targetClass: "801",
-                        teacherName: "دبیر مدرسه حسامی",
-                        createdAt: nowFa(),
-                        capacity: CONFIG.maxCapacity
-                    },
-                    {
-                        id: "room_802_default",
-                        title: "کلاس آنلاین ۸۰۲ (پایه هشتم)",
-                        targetClass: "802",
-                        teacherName: "دبیر مدرسه حسامی",
-                        createdAt: nowFa(),
-                        capacity: CONFIG.maxCapacity
-                    }
-                ];
-                saveJson(KEYS.rooms, defaults);
+        async function syncFromCloud() {
+            const [remoteRooms, remoteLogs, remoteChat, remoteHands] = await Promise.all([
+                dbGet("rooms"),
+                dbGet("logs"),
+                dbGet("chat"),
+                dbGet("hands")
+            ]);
+
+            if (Array.isArray(remoteRooms) && remoteRooms.length > 0) {
+                stateCache.rooms = remoteRooms;
+            } else if (remoteRooms === null) {
+                const seeded = DEFAULT_ROOMS.map(r => ({ ...r, createdAt: r.createdAt || nowFa() }));
+                stateCache.rooms = seeded;
+                await dbPut("rooms", seeded);
+            } else {
+                stateCache.rooms = [];
+            }
+
+            stateCache.logs = Array.isArray(remoteLogs) ? remoteLogs : [];
+            stateCache.chat = (remoteChat && typeof remoteChat === "object") ? remoteChat : {};
+            stateCache.hands = (remoteHands && typeof remoteHands === "object") ? remoteHands : {};
+
+            renderAllActiveViews();
+        }
+
+        function startLivePolling() {
+            if (pollTimer) clearInterval(pollTimer);
+            pollTimer = setInterval(() => {
+                if (currentUser) syncFromCloud();
+            }, 2500);
+        }
+
+        function renderAllActiveViews() {
+            if (!document.getElementById("portal-view").classList.contains("hidden")) {
+                renderRoomsGrid();
+                if (currentUser && currentUser.canViewOwnerPanel) {
+                    renderOwnerAttendanceTable();
+                }
+            }
+            if (!document.getElementById("room-view").classList.contains("hidden") && currentRoom) {
+                renderRoomTiles();
+                renderHandQueue();
+                renderChatMessages();
             }
         }
 
-        // ---------------- انتخاب نقش و کلاس در صفحه ورود ----------------
+        // ---------------- انتخاب نقش و کلاس ----------------
         function chooseRole(role) {
             authState.role = role;
             hideAuthError();
@@ -1322,8 +1344,9 @@
             document.getElementById("auth-error").classList.add("hidden");
         }
 
-        function handleLogin() {
+        async function handleLogin() {
             const fullName = document.getElementById("input-fullname").value.trim();
+            const submitBtn = document.getElementById("login-submit-btn");
             hideAuthError();
 
             if (!fullName) {
@@ -1362,7 +1385,10 @@
                 classLabel = authState.studentClass;
             }
 
-            ensureDefaultRooms();
+            submitBtn.disabled = true;
+            submitBtn.textContent = "در حال اتصال و ثبت حضور...";
+
+            await syncFromCloud();
 
             const entryTime = nowFa();
             const sessionId = "sess_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
@@ -1381,9 +1407,7 @@
                 roomTitle: "در پورتال (انتخاب کلاس)"
             };
 
-            // ثبت حضور در سیستم
-            const logs = loadJson(KEYS.logs, []);
-            logs.unshift({
+            stateCache.logs.unshift({
                 sessionId,
                 fullName,
                 roleFa,
@@ -1392,10 +1416,15 @@
                 entryTime,
                 exitTime: "در حال حضور",
                 status: "حاضر",
-                active: true
+                active: true,
+                speaking: false
             });
-            saveJson(KEYS.logs, logs);
+            await dbPut("logs", stateCache.logs);
 
+            submitBtn.disabled = false;
+            submitBtn.textContent = "ثبت ورود و ادامه";
+
+            startLivePolling();
             openPortalView();
         }
 
@@ -1420,7 +1449,7 @@
             document.getElementById("attendance-welcome-msg").textContent =
                 `حضور ${currentUser.fullName} (${currentUser.roleFa} - ${currentUser.classLabel}) ثبت شد.`;
             document.getElementById("attendance-time-sub").textContent =
-                `زمان ورود: ${currentUser.entryTime} • اکنون می‌توانید کلاس‌های آنلاین را ببینید.`;
+                `زمان ورود: ${currentUser.entryTime} • لیست کلاس‌ها با دیتابیس آنلاین همگام است.`;
 
             document.getElementById("teacher-create-card").classList.toggle("hidden", !currentUser.canCreateClass);
             document.getElementById("tab-owner-btn").classList.toggle("hidden", !currentUser.canViewOwnerPanel);
@@ -1446,7 +1475,7 @@
         }
 
         // ---------------- ساخت و نمایش کلاس‌ها ----------------
-        function createOnlineClass(event) {
+        async function createOnlineClass(event) {
             event.preventDefault();
             if (!currentUser || !currentUser.canCreateClass) return;
 
@@ -1455,8 +1484,7 @@
             const title = titleInput.value.trim();
             if (!title) return;
 
-            const rooms = loadJson(KEYS.rooms, []);
-            rooms.unshift({
+            stateCache.rooms.unshift({
                 id: "room_" + Date.now(),
                 title,
                 targetClass: targetInput.value,
@@ -1465,21 +1493,21 @@
                 capacity: CONFIG.maxCapacity
             });
 
-            saveJson(KEYS.rooms, rooms);
+            await dbPut("rooms", stateCache.rooms);
             titleInput.value = "";
             renderRoomsGrid();
         }
 
-        function deleteOnlineClass(roomId) {
+        async function deleteOnlineClass(roomId) {
             if (!currentUser || !currentUser.canCreateClass) return;
-            const rooms = loadJson(KEYS.rooms, []).filter(r => r.id !== roomId);
-            saveJson(KEYS.rooms, rooms);
+            stateCache.rooms = stateCache.rooms.filter(r => r.id !== roomId);
+            await dbPut("rooms", stateCache.rooms);
             renderRoomsGrid();
         }
 
         function renderRoomsGrid() {
             const grid = document.getElementById("rooms-list-grid");
-            const rooms = loadJson(KEYS.rooms, []);
+            const rooms = stateCache.rooms || [];
 
             if (!rooms.length) {
                 grid.innerHTML = `<div class="room-card"><div class="room-meta">هنوز کلاسی ساخته نشده است.</div></div>`;
@@ -1508,15 +1536,105 @@
             `).join("");
         }
 
+        // ---------------- حضور و غیاب و پنل مالک ----------------
+        async function updateUserLogRoom(sessionId, roomTitle) {
+            let changed = false;
+            stateCache.logs = (stateCache.logs || []).map(item => {
+                if (item.sessionId === sessionId) {
+                    changed = true;
+                    return { ...item, roomTitle, active: true };
+                }
+                return item;
+            });
+            if (changed) await dbPut("logs", stateCache.logs);
+        }
+
+        async function setParticipantSpeaking(sessionId, speaking) {
+            let changed = false;
+            stateCache.logs = (stateCache.logs || []).map(item => {
+                if (item.sessionId === sessionId && Boolean(item.speaking) !== Boolean(speaking)) {
+                    changed = true;
+                    return { ...item, speaking };
+                }
+                return item;
+            });
+            if (changed) {
+                await dbPut("logs", stateCache.logs);
+                renderRoomTiles();
+            }
+        }
+
+        function setOwnerFilter(filterVal, btnEl) {
+            ownerFilter = filterVal;
+            document.querySelectorAll(".filter-btns .btn-ghost").forEach(b => b.classList.remove("active-tab"));
+            if (btnEl) btnEl.classList.add("active-tab");
+            renderOwnerAttendanceTable();
+        }
+
+        function renderOwnerAttendanceTable() {
+            const logs = stateCache.logs || [];
+            document.getElementById("stat-total-logs").textContent = logs.length;
+            document.getElementById("stat-801-count").textContent = logs.filter(x => String(x.classLabel).includes("801")).length;
+            document.getElementById("stat-802-count").textContent = logs.filter(x => String(x.classLabel).includes("802")).length;
+            document.getElementById("stat-active-now").textContent = logs.filter(x => x.active).length;
+
+            const filtered = logs.filter(item => {
+                if (ownerFilter === "all") return true;
+                if (ownerFilter === "801" || ownerFilter === "802") return String(item.classLabel).includes(ownerFilter);
+                return item.roleFa === ownerFilter;
+            });
+
+            const tbody = document.getElementById("owner-attendance-tbody");
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted);">رکوردی ثبت نشده است.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(row => `
+                <tr>
+                    <td>${escapeHtml(row.fullName)}</td>
+                    <td>${escapeHtml(row.roleFa)}</td>
+                    <td>${escapeHtml(row.classLabel)}</td>
+                    <td>${escapeHtml(row.roomTitle)}</td>
+                    <td>${escapeHtml(row.entryTime)}</td>
+                    <td>${escapeHtml(row.exitTime)}</td>
+                    <td>${row.active ? `<span class="live-badge">آنلاین</span>` : `خارج شده`}</td>
+                </tr>
+            `).join("");
+        }
+
+        async function clearOwnerLogs() {
+            stateCache.logs = [];
+            await dbPut("logs", []);
+            renderOwnerAttendanceTable();
+        }
+
+        function downloadAttendanceCSV() {
+            const rows = stateCache.logs || [];
+            const header = ["نام و نام خانوادگی", "نقش", "کلاس", "کلاس آنلاین", "زمان ورود", "زمان خروج", "وضعیت"];
+            const csvLines = [
+                "\uFEFF" + header.join(","),
+                ...rows.map(r => [
+                    r.fullName, r.roleFa, r.classLabel, r.roomTitle, r.entryTime, r.exitTime, r.active ? "آنلاین" : "خارج شده"
+                ].map(v => `"${String(v || "").replaceAll('"', '""')}"`).join(","))
+            ];
+            const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "hozoor-ghiab-hessami-8th.csv";
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
         // ---------------- ورود به اتاق کلاس ----------------
-        function enterRoomById(roomId) {
-            const rooms = loadJson(KEYS.rooms, []);
-            const room = rooms.find(r => r.id === roomId);
+        async function enterRoomById(roomId) {
+            const room = (stateCache.rooms || []).find(r => r.id === roomId);
             if (!room) return;
 
             currentRoom = room;
             currentUser.roomTitle = room.title;
-            updateUserLogRoom(currentUser.sessionId, room.title);
+            await updateUserLogRoom(currentUser.sessionId, room.title);
 
             document.getElementById("portal-view").classList.add("hidden");
             document.getElementById("room-view").classList.remove("hidden");
@@ -1532,7 +1650,6 @@
             );
             selfTag.textContent = `${currentUser.fullName} (${currentUser.roleFa})`;
 
-            // اشتراک‌گذاری صفحه و بی‌صدا کردن همه فقط برای معلم و مالک
             const canShare = currentUser.canShareScreen;
             document.getElementById("btn-share-screen").classList.toggle("hidden", !canShare);
             document.getElementById("btn-mute-all").classList.toggle("hidden", !canShare);
@@ -1545,7 +1662,7 @@
             document.getElementById("screen-share-stage").classList.add("hidden");
             document.getElementById("room-stage").classList.remove("screen-active");
 
-            addSystemChatMessage(`${currentUser.fullName} وارد کلاس شد.`);
+            await addSystemChatMessage(`${currentUser.fullName} وارد کلاس شد.`);
             renderRoomTiles();
             renderHandQueue();
             renderChatMessages();
@@ -1553,11 +1670,12 @@
 
         function renderRoomTiles() {
             const grid = document.getElementById("meet-tiles-grid");
-            const logs = loadJson(KEYS.logs, []);
-            const hands = loadJson(KEYS.hands, {});
+            if (!currentRoom) return;
 
-            // کاربران فعال ثبت‌شده در این اتاق یا کاربر فعلی
+            const logs = stateCache.logs || [];
+            const hands = stateCache.hands || {};
             const activeMap = new Map();
+
             logs.forEach(item => {
                 if (item.active && item.roomTitle === currentRoom.title && !activeMap.has(item.sessionId)) {
                     activeMap.set(item.sessionId, item);
@@ -1609,12 +1727,12 @@
                     }
                     micEnabled = true;
                 } catch {
-                    // اگر میکروفون در محیط آزمایشی در دسترس نبود، وضعیت صوتی را فعال می‌کند
                     micEnabled = true;
                 }
             } else {
                 stopVoiceActivityDetection();
                 micEnabled = false;
+                if (currentUser) await setParticipantSpeaking(currentUser.sessionId, false);
             }
             updateMicButtonUI();
         }
@@ -1628,14 +1746,14 @@
                 source.connect(analyser);
 
                 const dataArray = new Uint8Array(analyser.frequencyBinCount);
-                speakingTimer = setInterval(() => {
-                    if (!analyser || !currentUser) return;
+                speakingTimer = setInterval(async () => {
+                    if (!analyser || !currentUser || !micEnabled) return;
                     analyser.getByteFrequencyData(dataArray);
                     const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
-                    setParticipantSpeaking(currentUser.sessionId, avg > 14);
-                }, 180);
+                    await setParticipantSpeaking(currentUser.sessionId, avg > 14);
+                }, 250);
             } catch {
-                // نادیده گرفتن خطای AudioContext در مرورگرهای محدود
+                // نادیده گرفتن خطای AudioContext
             }
         }
 
@@ -1651,62 +1769,37 @@
             if (audioCtx) {
                 audioCtx.close().catch(() => {});
                 audioCtx = null;
-            }
-            if (currentUser) {
-                setParticipantSpeaking(currentUser.sessionId, false);
-            }
-        }
-
-        function setParticipantSpeaking(sessionId, isSpeaking) {
-            const logs = loadJson(KEYS.logs, []);
-            let changed = false;
-            logs.forEach(item => {
-                if (item.sessionId === sessionId && item.speaking !== isSpeaking) {
-                    item.speaking = isSpeaking;
-                    changed = true;
-                }
-            });
-            if (changed) {
-                saveJson(KEYS.logs, logs);
-                renderRoomTiles();
+                analyser = null;
             }
         }
 
         function updateMicButtonUI() {
             const btn = document.getElementById("btn-toggle-mic");
             btn.classList.toggle("active-on", micEnabled);
-            btn.textContent = micEnabled ? "🎤 میکروفون باز است" : "🔇 میکروفون بسته";
+            btn.textContent = micEnabled ? "🎤 میکروفون باز" : "🔇 میکروفون بسته";
         }
 
-        function muteAllStudents() {
-            if (!currentUser || !currentUser.canShareScreen) return;
-            if (currentUser.roleKey !== "owner" && currentUser.roleKey !== "teacher") {
-                stopVoiceActivityDetection();
-                micEnabled = false;
-                updateMicButtonUI();
-            }
-            addSystemChatMessage(`صداهای کلاس توسط ${currentUser.fullName} مدیریت شد.`);
-        }
-
-        // ---------------- اجازه گرفتن ----------------
-        function toggleRaiseHand() {
-            if (!currentUser) return;
-            const hands = loadJson(KEYS.hands, {});
+        // ---------------- اجازه گرفتن و صف ----------------
+        async function toggleRaiseHand() {
+            if (!currentUser || !currentRoom) return;
             handRaised = !handRaised;
+            const hands = { ...(stateCache.hands || {}) };
 
             if (handRaised) {
                 hands[currentUser.sessionId] = {
                     sessionId: currentUser.sessionId,
                     fullName: currentUser.fullName,
-                    classLabel: currentUser.classLabel,
                     roleFa: currentUser.roleFa,
+                    classLabel: currentUser.classLabel,
+                    roomId: currentRoom.id,
                     time: nowFa()
                 };
             } else {
                 delete hands[currentUser.sessionId];
             }
 
-            saveJson(KEYS.hands, hands);
+            stateCache.hands = hands;
+            await dbPut("hands", hands);
             updateHandButtonUI();
             renderHandQueue();
             renderRoomTiles();
@@ -1715,336 +1808,217 @@
         function updateHandButtonUI() {
             const btn = document.getElementById("btn-raise-hand");
             btn.classList.toggle("hand-active", handRaised);
-            btn.textContent = handRaised ? "✋ دست شما بالاست" : "✋ اجازه گرفتن";
-        }
-
-        function dismissHand(sessionId) {
-            const hands = loadJson(KEYS.hands, {});
-            delete hands[sessionId];
-            saveJson(KEYS.hands, hands);
-            if (currentUser && currentUser.sessionId === sessionId) {
-                handRaised = false;
-                updateHandButtonUI();
-            }
-            renderHandQueue();
-            renderRoomTiles();
+            btn.textContent = handRaised ? "✋ اجازه گرفته‌اید (لغو)" : "✋ اجازه گرفتن";
         }
 
         function renderHandQueue() {
-            const list = document.getElementById("hand-queue-list");
-            const hands = Object.values(loadJson(KEYS.hands, {}));
+            const listEl = document.getElementById("hand-queue-list");
+            const handsObj = stateCache.hands || {};
+            const items = Object.values(handsObj).filter(h => !currentRoom || h.roomId === currentRoom.id);
 
-            if (!hands.length) {
-                list.innerHTML = `<div style="font-size: 0.78rem; color: var(--muted);">هنوز کسی اجازه نگرفته است.</div>`;
+            if (!items.length) {
+                listEl.innerHTML = `<div style="font-size: 0.78rem; color: var(--muted);">هنوز کسی اجازه نگرفته است.</div>`;
                 return;
             }
 
-            list.innerHTML = hands.map(h => `
+            listEl.innerHTML = items.map(item => `
                 <div class="queue-item">
                     <div>
-                        <strong>${escapeHtml(h.fullName)}</strong>
-                        <div style="font-size: 0.7rem; color: var(--muted);">${escapeHtml(h.roleFa)} • ${escapeHtml(h.classLabel)}</div>
+                        <strong>${escapeHtml(item.fullName)}</strong>
+                        <div style="font-size:0.7rem; color:var(--muted);">${escapeHtml(item.roleFa)} • ${escapeHtml(item.classLabel)}</div>
                     </div>
-                    ${(currentUser && (currentUser.canShareScreen || currentUser.sessionId === h.sessionId))
-                        ? `<button type="button" class="btn-ghost" style="padding: 4px 8px; font-size: 0.72rem;" onclick="dismissHand('${h.sessionId}')">پایین دادن</button>`
+                    ${(currentUser && currentUser.canShareScreen)
+                        ? `<button type="button" class="btn-ghost" style="padding:4px 8px; font-size:0.72rem;" onclick="dismissHand('${item.sessionId}')">پایین دادن</button>`
                         : ""}
                 </div>
             `).join("");
         }
 
-        // ---------------- اشتراک‌گذاری صفحه (فقط معلم و مالک) ----------------
-        function toggleScreenShare() {
-            if (!currentUser || !currentUser.canShareScreen) {
-                alert("فقط معلم و مالک اجازه اشتراک‌گذاری صفحه دارند.");
-                return;
+        async function dismissHand(sessionId) {
+            const hands = { ...(stateCache.hands || {}) };
+            delete hands[sessionId];
+            stateCache.hands = hands;
+            if (currentUser && currentUser.sessionId === sessionId) {
+                handRaised = false;
+                updateHandButtonUI();
             }
+            await dbPut("hands", hands);
+            renderHandQueue();
+            renderRoomTiles();
+        }
+
+        async function muteAllStudents() {
+            if (!currentUser || !currentUser.canShareScreen) return;
+            await addSystemChatMessage(`${currentUser.fullName} درخواست بی‌صدا کردن میکروفون‌ها را ثبت کرد.`);
+        }
+
+        // ---------------- اشتراک‌گذاری صفحه ----------------
+        function toggleScreenShare() {
+            if (!currentUser || !currentUser.canShareScreen || !currentRoom) return;
+            screenSharing = !screenSharing;
 
             const stage = document.getElementById("screen-share-stage");
             const roomStage = document.getElementById("room-stage");
             const label = document.getElementById("screen-sharer-label");
 
-            screenSharing = !screenSharing;
-
             if (screenSharing) {
                 stage.classList.remove("hidden");
                 roomStage.classList.add("screen-active");
-                label.textContent = `اشتراک‌گذاری صفحه توسط ${currentUser.fullName} (${currentUser.roleFa})`;
-                mountScreenShareHost(currentRoom.id);
+                label.textContent = `اشتراک‌گذاری صفحه توسط ${currentUser.fullName}`;
+                mountJitsiScreenShare(currentRoom.id);
             } else {
                 stage.classList.add("hidden");
                 roomStage.classList.remove("screen-active");
-                unmountScreenShareHost();
+                unmountJitsiScreenShare();
             }
         }
 
-        function mountScreenShareHost(roomId) {
-            unmountScreenShareHost();
-            try {
-                jitsiApi = new JitsiMeetExternalAPI("meet.jit.si", {
-                    roomName: "Hesami_8th_" + roomId,
-                    parentNode: document.getElementById("jitsi-media-host"),
-                    width: "100%",
-                    height: "100%",
-                    lang: "fa",
-                    userInfo: { displayName: currentUser.fullName },
-                    configOverwrite: {
-                        startWithAudioMuted: true,
-                        startWithVideoMuted: true,
-                        prejoinPageEnabled: false
-                    },
-                    interfaceConfigOverwrite: {
-                        SHOW_JITSI_WATERMARK: false
-                    }
-                });
-                jitsiApi.executeCommand("toggleShareScreen");
-            } catch {
-                document.getElementById("jitsi-media-host").innerHTML =
-                    `<div style="padding: 24px; color: var(--muted); text-align: center;">بخش اشتراک‌گذاری صفحه آماده است.</div>`;
+        function mountJitsiScreenShare(roomId) {
+            unmountJitsiScreenShare();
+            const host = document.getElementById("jitsi-media-host");
+            if (typeof JitsiMeetExternalAPI === "undefined") {
+                host.innerHTML = `<div style="padding:24px; text-align:center; color:var(--muted);">اتصال اشتراک صفحه در این مرورگر در دسترس نیست.</div>`;
+                return;
             }
+            jitsiApi = new JitsiMeetExternalAPI("meet.jit.si", {
+                roomName: "HessamiEighth_" + roomId,
+                parentNode: host,
+                userInfo: { displayName: currentUser.fullName },
+                configOverwrite: { startWithVideoMuted: true, prejoinPageEnabled: false }
+            });
+            jitsiApi.executeCommand("toggleShareScreen");
         }
 
-        function unmountScreenShareHost() {
+        function unmountJitsiScreenShare() {
             if (jitsiApi) {
                 try { jitsiApi.dispose(); } catch {}
                 jitsiApi = null;
             }
-            document.getElementById("jitsi-media-host").innerHTML = "";
+            const host = document.getElementById("jitsi-media-host");
+            if (host) host.innerHTML = "";
         }
 
-        // ---------------- چت کلاس ----------------
-        function sendChatMessage(event) {
+        // ---------------- گفت‌وگوی کلاس ----------------
+        async function sendChatMessage(event) {
             event.preventDefault();
             const input = document.getElementById("chat-input");
             const text = input.value.trim();
             if (!text || !currentUser || !currentRoom) return;
 
-            const allChat = loadJson(KEYS.chat, {});
-            const roomChat = allChat[currentRoom.id] || [];
-            roomChat.push({
+            const roomId = currentRoom.id;
+            const list = Array.isArray(stateCache.chat[roomId]) ? [...stateCache.chat[roomId]] : [];
+            list.push({
                 sender: `${currentUser.fullName} (${currentUser.roleFa})`,
                 text,
                 time: nowFa()
             });
-            allChat[currentRoom.id] = roomChat.slice(-80);
-            saveJson(KEYS.chat, allChat);
+            stateCache.chat[roomId] = list.slice(-80);
             input.value = "";
+            await dbPut(`chat/${roomId}`, stateCache.chat[roomId]);
             renderChatMessages();
         }
 
-        function addSystemChatMessage(text) {
+        async function addSystemChatMessage(text) {
             if (!currentRoom) return;
-            const allChat = loadJson(KEYS.chat, {});
-            const roomChat = allChat[currentRoom.id] || [];
-            roomChat.push({
-                sender: "سیستم کلاس",
+            const roomId = currentRoom.id;
+            const list = Array.isArray(stateCache.chat[roomId]) ? [...stateCache.chat[roomId]] : [];
+            list.push({
+                sender: "سامانه کلاس",
                 text,
                 time: nowFa()
             });
-            allChat[currentRoom.id] = roomChat.slice(-80);
-            saveJson(KEYS.chat, allChat);
+            stateCache.chat[roomId] = list.slice(-80);
+            await dbPut(`chat/${roomId}`, stateCache.chat[roomId]);
             renderChatMessages();
         }
 
         function renderChatMessages() {
+            const container = document.getElementById("chat-messages-list");
             if (!currentRoom) return;
-            const list = document.getElementById("chat-messages-list");
-            const allChat = loadJson(KEYS.chat, {});
-            const roomChat = allChat[currentRoom.id] || [];
+            const list = (stateCache.chat && stateCache.chat[currentRoom.id]) || [];
 
-            list.innerHTML = roomChat.map(m => `
+            if (!list.length) {
+                container.innerHTML = `<div style="font-size:0.78rem; color:var(--muted);">هنوز پیامی ارسال نشده است.</div>`;
+                return;
+            }
+
+            container.innerHTML = list.map(m => `
                 <div class="chat-bubble">
-                    <div class="chat-sender">${escapeHtml(m.sender)}</div>
-                    <div>${escapeHtml(m.text)}</div>
+                    <div class="chat-sender">${escapeHtml(m.sender)} • <span style="font-weight:400; color:var(--muted);">${escapeHtml(m.time)}</span></div>
+                    <div style="margin-top:3px;">${escapeHtml(m.text)}</div>
                 </div>
             `).join("");
-            list.scrollTop = list.scrollHeight;
+            container.scrollTop = container.scrollHeight;
         }
 
-        // ---------------- خروج و ثبت زمان خروج ----------------
-        function updateUserLogRoom(sessionId, roomTitle) {
-            const logs = loadJson(KEYS.logs, []);
-            const item = logs.find(l => l.sessionId === sessionId);
-            if (item) {
-                item.roomTitle = roomTitle;
-                saveJson(KEYS.logs, logs);
-            }
-        }
-
-        function markUserExit(sessionId) {
-            const exitTime = nowFa();
-            const logs = loadJson(KEYS.logs, []);
-            const item = logs.find(l => l.sessionId === sessionId);
-            if (item) {
-                item.exitTime = exitTime;
-                item.status = "خارج‌شده";
-                item.active = false;
-                item.speaking = false;
-                saveJson(KEYS.logs, logs);
-            }
-            const hands = loadJson(KEYS.hands, {});
-            if (hands[sessionId]) {
-                delete hands[sessionId];
-                saveJson(KEYS.hands, hands);
-            }
-            return exitTime;
-        }
-
-        function cleanupRoomMedia() {
-            stopVoiceActivityDetection();
-            unmountScreenShareHost();
-            screenSharing = false;
-            handRaised = false;
-            currentRoom = null;
-        }
-
+        // ---------------- خروج از کلاس و سامانه ----------------
         function returnToPortalFromRoom() {
-            if (!currentUser) return;
-            cleanupRoomMedia();
-            currentUser.roomTitle = "در پورتال (انتخاب کلاس)";
-            updateUserLogRoom(currentUser.sessionId, currentUser.roomTitle);
+            stopVoiceActivityDetection();
+            unmountJitsiScreenShare();
+            micEnabled = false;
+            handRaised = false;
+            screenSharing = false;
+            currentRoom = null;
             openPortalView();
         }
 
-        function leaveCurrentRoom() {
+        async function leaveCurrentRoom() {
             if (!currentUser) return;
-            const name = currentUser.fullName;
-            const exitTime = markUserExit(currentUser.sessionId);
-            cleanupRoomMedia();
+            const exitTime = nowFa();
+            const roomName = currentRoom ? currentRoom.title : currentUser.roomTitle;
 
-            document.getElementById("room-view").classList.add("hidden");
-            document.getElementById("auth-view").classList.remove("hidden");
+            stopVoiceActivityDetection();
+            unmountJitsiScreenShare();
+
+            const hands = { ...(stateCache.hands || {}) };
+            delete hands[currentUser.sessionId];
+            stateCache.hands = hands;
+            await dbPut("hands", hands);
+
+            stateCache.logs = (stateCache.logs || []).map(item => {
+                if (item.sessionId === currentUser.sessionId) {
+                    return {
+                        ...item,
+                        exitTime,
+                        status: "خارج شده",
+                        active: false,
+                        speaking: false
+                    };
+                }
+                return item;
+            });
+            await dbPut("logs", stateCache.logs);
+
             document.getElementById("exit-modal-msg").textContent =
-                `${name} عزیز، خروج شما از کلاس در زمان (${exitTime}) ثبت شد.`;
+                `خروج ${currentUser.fullName} از «${roomName}» در ساعت ${exitTime} با موفقیت در سیستم حضور و غیاب ثبت شد.`;
             document.getElementById("exit-modal").classList.remove("hidden");
-            currentUser = null;
-        }
-
-        function logoutToLogin() {
-            if (!currentUser) return;
-            const name = currentUser.fullName;
-            const exitTime = markUserExit(currentUser.sessionId);
-            cleanupRoomMedia();
-
-            document.getElementById("portal-view").classList.add("hidden");
-            document.getElementById("auth-view").classList.remove("hidden");
-            document.getElementById("exit-modal-msg").textContent =
-                `${name} عزیز، خروج شما از سامانه در زمان (${exitTime}) ثبت شد.`;
-            document.getElementById("exit-modal").classList.remove("hidden");
-            currentUser = null;
         }
 
         function closeExitModal() {
             document.getElementById("exit-modal").classList.add("hidden");
+            logoutToLogin();
         }
 
-        // ---------------- پنل حضور و غیاب مالک ----------------
-        function setOwnerFilter(filterKey, btnEl) {
-            ownerFilter = filterKey;
-            document.querySelectorAll("#portal-owner-tab .filter-btns .btn-ghost").forEach(b => {
-                b.classList.remove("active-tab");
-            });
-            if (btnEl) btnEl.classList.add("active-tab");
-            renderOwnerAttendanceTable();
-        }
-
-        function renderOwnerAttendanceTable() {
-            const logs = loadJson(KEYS.logs, []);
-
-            document.getElementById("stat-total-logs").textContent = logs.length;
-            document.getElementById("stat-801-count").textContent = logs.filter(l => l.classLabel === "801").length;
-            document.getElementById("stat-802-count").textContent = logs.filter(l => l.classLabel === "802").length;
-            document.getElementById("stat-active-now").textContent = logs.filter(l => l.active).length;
-
-            const filtered = logs.filter(item => {
-                if (ownerFilter === "all") return true;
-                if (ownerFilter === "801" || ownerFilter === "802") return item.classLabel === ownerFilter;
-                return item.roleFa === ownerFilter;
-            });
-
-            const tbody = document.getElementById("owner-attendance-tbody");
-            if (!filtered.length) {
-                tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--muted);">موردی برای نمایش وجود ندارد.</td></tr>`;
-                return;
+        function logoutToLogin() {
+            if (pollTimer) {
+                clearInterval(pollTimer);
+                pollTimer = null;
             }
+            stopVoiceActivityDetection();
+            unmountJitsiScreenShare();
+            currentUser = null;
+            currentRoom = null;
+            micEnabled = false;
+            handRaised = false;
+            screenSharing = false;
 
-            tbody.innerHTML = filtered.map(item => {
-                const clsBadge = item.classLabel === "801"
-                    ? `<span class="tag-801">801</span>`
-                    : (item.classLabel === "802" ? `<span class="tag-802">802</span>` : escapeHtml(item.classLabel));
-
-                return `
-                    <tr>
-                        <td><strong>${escapeHtml(item.fullName)}</strong></td>
-                        <td>${escapeHtml(item.roleFa)}</td>
-                        <td>${clsBadge}</td>
-                        <td>${escapeHtml(item.roomTitle || "-")}</td>
-                        <td style="color: #6ee7b7;">${escapeHtml(item.entryTime)}</td>
-                        <td>${escapeHtml(item.exitTime)}</td>
-                        <td>${item.active ? `<span class="live-badge">حاضر</span>` : `<span style="color: var(--muted);">خارج‌شده</span>`}</td>
-                    </tr>
-                `;
-            }).join("");
+            document.getElementById("portal-view").classList.add("hidden");
+            document.getElementById("room-view").classList.add("hidden");
+            document.getElementById("auth-view").classList.remove("hidden");
+            document.getElementById("input-teacher-pass").value = "";
+            document.getElementById("input-owner-pass").value = "";
+            hideAuthError();
         }
-
-        function clearOwnerLogs() {
-            saveJson(KEYS.logs, []);
-            renderOwnerAttendanceTable();
-        }
-
-        function downloadAttendanceCSV() {
-            const logs = loadJson(KEYS.logs, []);
-            const headers = ["نام و نام خانوادگی", "نقش", "کلاس", "کلاس آنلاین", "زمان ورود", "زمان خروج", "وضعیت"];
-            const rows = logs.map(l => [
-                l.fullName,
-                l.roleFa,
-                l.classLabel,
-                l.roomTitle || "-",
-                l.entryTime,
-                l.exitTime,
-                l.active ? "حاضر" : "خارج‌شده"
-            ]);
-
-            const csv = "\uFEFF" + [headers, ...rows]
-                .map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(","))
-                .join("\n");
-
-            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = "hesami_801_802_attendance.csv";
-            a.click();
-            URL.revokeObjectURL(url);
-        }
-
-        function escapeHtml(str) {
-            return String(str || "")
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;");
-        }
-
-        // همگام‌سازی بین تب‌های باز در یک مرورگر
-        if (channel) {
-            channel.onmessage = () => {
-                renderRoomsGrid();
-                if (currentRoom) {
-                    renderRoomTiles();
-                    renderHandQueue();
-                    renderChatMessages();
-                }
-                if (currentUser && currentUser.canViewOwnerPanel) {
-                    renderOwnerAttendanceTable();
-                }
-            };
-        }
-
-        window.addEventListener("beforeunload", () => {
-            if (currentUser) {
-                markUserExit(currentUser.sessionId);
-            }
-        });
     </script>
 </body>
 </html>
