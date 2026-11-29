@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>سایت کلاس آنلاین مدرسه حسامی (کلاس هشتم)</title>
-    <script src="https://meet.jit.si/external_api.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
     <style>
         :root {
@@ -526,74 +526,6 @@
 
         .stage-column { display: flex; flex-direction: column; gap: 16px; }
 
-        .blackboard-panel {
-            background: #0b1f17;
-            border: 3px solid #78350f;
-            border-radius: 18px;
-            overflow: hidden;
-        }
-
-        .blackboard-bar {
-            background: rgba(15, 42, 31, 0.95);
-            padding: 10px 14px;
-            border-bottom: 1px solid rgba(167, 243, 208, 0.18);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .bb-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-
-        .bb-tool-btn {
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            color: #f8fafc;
-            padding: 6px 10px;
-            border-radius: 9px;
-            font-size: 0.8rem;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .bb-tool-btn.active {
-            background: #10b981;
-            border-color: #6ee7b7;
-            color: #042f2e;
-        }
-
-        .bb-color-dot {
-            width: 22px;
-            height: 22px;
-            border-radius: 50%;
-            border: 2px solid rgba(255,255,255,0.4);
-            cursor: pointer;
-        }
-
-        .bb-color-dot.active {
-            transform: scale(1.18);
-            border-color: #fff;
-            box-shadow: 0 0 0 2px #10b981;
-        }
-
-        .bb-text-bar {
-            display: flex;
-            gap: 8px;
-            padding: 8px 14px;
-            background: rgba(6, 20, 15, 0.85);
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-        }
-
-        #blackboard-canvas {
-            width: 100%;
-            height: 320px;
-            display: block;
-            background: radial-gradient(circle at center, #112d21 0%, #091a13 100%);
-            touch-action: none;
-            cursor: crosshair;
-        }
-
         .audio-bridge-box, .screenshare-box {
             background: #0a1020;
             border: 1px solid var(--border-strong);
@@ -637,7 +569,20 @@
             font-weight: 700;
         }
 
-        #jitsi-share-mount { width: 100%; height: 360px; background: #030712; }
+        .share-stage-wrap {
+            padding: 12px;
+            background: #030712;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        #screen-share-video {
+            width: 100%;
+            max-height: 380px;
+            border-radius: 12px;
+            background: #000;
+        }
 
         .participants-grid {
             display: grid;
@@ -982,43 +927,16 @@
                 <strong id="active-room-title" style="font-size: 1.05rem;">عنوان کلاس</strong>
                 <span id="active-room-target" class="room-badge">کلاس هشتم</span>
                 <span id="active-room-capacity" class="capacity-badge">ظرفیت: ۱ / ۸۰ نفر</span>
-                <span id="audio-stream-status" class="audio-live-pill">🔊 موتور صوتی مستقیم WebRTC آماده</span>
+                <span id="audio-stream-status" class="audio-live-pill">🔊 پخش زنده صوت آماده</span>
             </div>
             <button type="button" class="logout-btn" onclick="leaveRoom()">خروج از کلاس</button>
         </header>
 
         <div class="room-workspace">
             <div class="stage-column">
-                <div id="blackboard-box" class="blackboard-panel hidden">
-                    <div class="blackboard-bar">
-                        <span style="font-weight: 800; font-size: 0.9rem; color: #a7f3d0;">🖍️ تخته سیاه کلاس</span>
-                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                            <div id="blackboard-teacher-controls" class="bb-tools hidden">
-                                <button type="button" id="bb-tool-pen" class="bb-tool-btn active" onclick="setBoardTool('pen')">✏️ قلم</button>
-                                <button type="button" id="bb-tool-line" class="bb-tool-btn" onclick="setBoardTool('line')">➖ خط</button>
-                                <button type="button" id="bb-tool-rect" class="bb-tool-btn" onclick="setBoardTool('rect')">⬜ مستطیل</button>
-                                <button type="button" id="bb-tool-circle" class="bb-tool-btn" onclick="setBoardTool('circle')">⚪ دایره</button>
-                                <button type="button" id="bb-tool-triangle" class="bb-tool-btn" onclick="setBoardTool('triangle')">🔺 مثلث</button>
-                                <button type="button" id="bb-tool-eraser" class="bb-tool-btn" onclick="setBoardTool('eraser')">🧽 پاک‌کن</button>
-                                <span class="bb-color-dot active" style="background: #ffffff;" onclick="setBoardColor('#ffffff', this)"></span>
-                                <span class="bb-color-dot" style="background: #fde047;" onclick="setBoardColor('#fde047', this)"></span>
-                                <span class="bb-color-dot" style="background: #38bdf8;" onclick="setBoardColor('#38bdf8', this)"></span>
-                                <span class="bb-color-dot" style="background: #f87171;" onclick="setBoardColor('#f87171', this)"></span>
-                                <button type="button" class="bb-tool-btn" style="border-color: rgba(239,68,68,0.5); color: #fca5a5;" onclick="clearBlackboard()">پاک کردن کل تخته</button>
-                            </div>
-                            <button type="button" class="mini-btn mini-dismiss" onclick="toggleBlackboardPanel()">بستن تخته</button>
-                        </div>
-                    </div>
-                    <div id="blackboard-text-controls" class="bb-text-bar hidden">
-                        <input id="bb-text-input" type="text" class="chat-input" placeholder="متن مورد نظر برای نوشتن روی تخته سیاه را بنویسید..." />
-                        <button type="button" class="chat-send-btn" onclick="writeTextOnBlackboard()">نوشتن روی تخته</button>
-                    </div>
-                    <canvas id="blackboard-canvas"></canvas>
-                </div>
-
                 <div id="audio-bridge-box" class="audio-bridge-box hidden">
                     <div class="screenshare-bar">
-                        <span>🔊 پخش زنده صدای کلاس (اتصال مستقیم WebRTC بدون نیاز به صفحه Join)</span>
+                        <span>🔊 پخش زنده صدای کلاس (اتصال مستقیم WebRTC)</span>
                         <button type="button" class="mini-btn mini-dismiss" onclick="closeAudioBridge()">بستن کادر صوت</button>
                     </div>
                     <div class="audio-engine-inner">
@@ -1033,10 +951,13 @@
 
                 <div id="screenshare-box" class="screenshare-box hidden">
                     <div class="screenshare-bar">
-                        <span>🖥️ اشتراک‌گذاری صفحه نمایش در حال پخش است</span>
-                        <button type="button" class="mini-btn mini-dismiss" onclick="toggleScreenShare()">بستن اشتراک صفحه</button>
+                        <span id="share-status-label">🖥️ اشتراک‌گذاری صفحه نمایش (PeerJS)</span>
+                        <button type="button" class="mini-btn mini-dismiss" onclick="stopScreenShare()">بستن اشتراک صفحه</button>
                     </div>
-                    <div id="jitsi-share-mount"></div>
+                    <div class="share-stage-wrap">
+                        <video id="screen-share-video" autoplay playsinline controls></video>
+                        <div id="share-peer-info" style="font-size: 0.8rem; color: var(--muted);">منتظر اتصال استریم صفحه نمایش...</div>
+                    </div>
                 </div>
 
                 <div id="participants-grid" class="participants-grid"></div>
@@ -1068,7 +989,6 @@
             <button type="button" id="mic-btn" class="ctrl-btn" onclick="toggleMic()">🎙️ میکروفون بسته</button>
             <button type="button" id="speaker-unlock-btn" class="ctrl-btn active-green" onclick="openAudioBridge()">🔊 فعال‌سازی بلندگو</button>
             <button type="button" id="hand-btn" class="ctrl-btn" onclick="toggleRaiseHand()">✋ اجازه گرفتن</button>
-            <button type="button" id="blackboard-toggle-btn" class="ctrl-btn" onclick="toggleBlackboardPanel()">🖍️ تخته سیاه</button>
             <button type="button" id="share-btn" class="ctrl-btn hidden" onclick="toggleScreenShare()">🖥️ اشتراک‌گذاری صفحه نمایش</button>
             <button type="button" class="ctrl-btn leave-btn" onclick="leaveRoom()">🚪 ترک کلاس</button>
         </div>
@@ -1076,14 +996,15 @@
 
     <script>
         /* ================= تنظیمات Supabase ================= */
+        // فقط کلید عمومی (anon / publishable) را اینجا بگذار؛ کلید sb_secret را در کد فرانت‌اند قرار نده
         const SUPABASE_URL = "https://vyvyxexznrsbskcfvbv.supabase.co";
-        const SUPABASE_ANON_KEY = "YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY";
+        const SUPABASE_ANON_KEY = "YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY";
         const SUPABASE_TABLE = "site_store";
 
         const STORAGE_KEYS = {
-            ROOMS: "hesami_8th_rooms_sb_v2",
-            LOGS: "hesami_8th_attendance_logs_sb_v2",
-            SESSION: "hesami_8th_current_session_sb_v2"
+            ROOMS: "hesami_8th_rooms_sb_v3",
+            LOGS: "hesami_8th_attendance_logs_sb_v3",
+            SESSION: "hesami_8th_current_session_sb_v3"
         };
 
         const PASSWORDS = {
@@ -1109,34 +1030,24 @@
         let handRaised = false;
         let shareActive = false;
         let audioBridgeActive = false;
-        let jitsiApi = null;
 
         let localStream = null;
+        let displayStream = null;
         let audioCtx = null;
         let analyser = null;
         let speakingCheckTimer = null;
         let isCurrentlySpeaking = false;
 
-        /* موتور صوتی مستقیم WebRTC Peer-to-Peer */
+        /* صدای مستقیم WebRTC و اشتراک صفحه با PeerJS */
         let peerConnections = {};
         let processedSignalIds = new Set();
         let roomBroadcastChannel = null;
+        let peerInstance = null;
+        let activeScreenCalls = [];
+        let lastKnownBroadcasterId = "";
 
         let heartbeatTimer = null;
         let syncPollingTimer = null;
-
-        /* تنظیمات تخته سیاه و اشکال هندسی */
-        let boardOpen = false;
-        let boardTool = "pen";
-        let boardColor = "#ffffff";
-        let isDrawingBoard = false;
-        let startShapeX = 0;
-        let startShapeY = 0;
-        let lastBoardX = 0;
-        let lastBoardY = 0;
-        let boardSnapshotBeforeShape = null;
-        let lastRenderedBoardHash = "";
-        let boardTextLineY = 44;
 
         let cachedRooms = null;
         let cachedLogs = null;
@@ -1145,7 +1056,8 @@
             return Boolean(
                 SUPABASE_URL &&
                 SUPABASE_ANON_KEY &&
-                !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_ANON_OR_PUBLISHABLE_KEY")
+                !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY") &&
+                !SUPABASE_ANON_KEY.startsWith("sb_secret_")
             );
         }
 
@@ -1332,18 +1244,21 @@
             }
 
             if (currentRoomId) {
-                const roomState = await dbGet(`roomStates/${currentRoomId}`);
+                const [roomState, shareMeta] = await Promise.all([
+                    dbGet(`roomStates/${currentRoomId}`),
+                    dbGet(`screenShare/${currentRoomId}`)
+                ]);
+
                 if (roomState && typeof roomState === "object") {
                     localStorage.setItem(getRoomStateKey(currentRoomId), JSON.stringify(roomState));
                 }
+
                 renderRoomParticipants();
                 renderRaiseHandQueue();
                 renderChatMessages();
                 renderAudioBridgeStatus();
                 await pollWebRTCSignals();
-                if (boardOpen) {
-                    await syncBlackboardFromCloud();
-                }
+                await handleRemoteShareMeta(shareMeta);
             }
         }
 
@@ -1549,8 +1464,8 @@
             const rooms = getRooms().filter(r => r.id !== roomId);
             saveRooms(rooms);
             dbPut(`roomStates/${roomId}`, null);
-            dbPut(`boards/${roomId}`, null);
             dbPut(`audioSignals/${roomId}`, null);
+            dbPut(`screenShare/${roomId}`, null);
             renderRoomsList();
         }
 
@@ -1710,27 +1625,31 @@
             handRaised = false;
             shareActive = false;
             audioBridgeActive = false;
-            boardOpen = false;
-            lastRenderedBoardHash = "";
+            lastKnownBroadcasterId = "";
             processedSignalIds.clear();
 
             if (roomBroadcastChannel) {
                 try { roomBroadcastChannel.close(); } catch (e) {}
             }
             if (typeof BroadcastChannel !== "undefined") {
-                roomBroadcastChannel = new BroadcastChannel(`hesami_webrtc_audio_${roomId}`);
+                roomBroadcastChannel = new BroadcastChannel(`hesami_room_bus_${roomId}`);
                 roomBroadcastChannel.onmessage = (ev) => {
-                    if (ev.data && ev.data.type === "roomStateUpdate" && ev.data.roomId === currentRoomId) {
+                    if (!ev.data || ev.data.roomId !== currentRoomId) return;
+                    if (ev.data.type === "roomStateUpdate") {
                         localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(ev.data.state));
                         renderRoomParticipants();
                         renderRaiseHandQueue();
                         renderChatMessages();
                         renderAudioBridgeStatus();
-                    } else if (ev.data && ev.data.type === "rtcSignal" && ev.data.roomId === currentRoomId) {
+                    } else if (ev.data.type === "rtcSignal") {
                         handleIncomingRTCSignal(ev.data.signal);
+                    } else if (ev.data.type === "shareMeta") {
+                        handleRemoteShareMeta(ev.data.meta);
                     }
                 };
             }
+
+            initPeerClient();
 
             state.participants[currentUser.id] = {
                 id: currentUser.id,
@@ -1765,18 +1684,6 @@
                 shareBtn.classList.add("hidden");
             }
 
-            const bbTeacherControls = document.getElementById("blackboard-teacher-controls");
-            const bbTextControls = document.getElementById("blackboard-text-controls");
-            if (currentUser.role === "teacher" || currentUser.role === "owner") {
-                bbTeacherControls.classList.remove("hidden");
-                bbTextControls.classList.remove("hidden");
-            } else {
-                bbTeacherControls.classList.add("hidden");
-                bbTextControls.classList.add("hidden");
-            }
-
-            document.getElementById("blackboard-box").classList.add("hidden");
-            document.getElementById("blackboard-toggle-btn").classList.remove("active-blue");
             document.getElementById("audio-bridge-box").classList.add("hidden");
             document.getElementById("screenshare-box").classList.add("hidden");
             updateControlButtonsUI();
@@ -1784,7 +1691,6 @@
             renderRaiseHandQueue();
             renderChatMessages();
             renderAudioBridgeStatus();
-            initBlackboardCanvas();
 
             heartbeatTimer = setInterval(sendParticipantHeartbeat, 4000);
         }
@@ -1804,7 +1710,7 @@
             renderAudioBridgeStatus();
         }
 
-        /* ================= پخش زنده صوت مستقیم WebRTC (بدون صفحه Join) ================= */
+        /* ================= پخش زنده صوت مستقیم WebRTC ================= */
         async function sendRTCSignal(signal) {
             if (!currentRoomId || !currentUser) return;
             const payload = {
@@ -2054,6 +1960,168 @@
             isCurrentlySpeaking = false;
         }
 
+        /* ================= اشتراک‌گذاری صفحه نمایش با PeerJS ================= */
+        function getPeerIdForUser(roomId, userId) {
+            const cleanRoom = String(roomId || "").replace(/[^a-zA-Z0-9]/g, "");
+            const cleanUser = String(userId || "").replace(/[^a-zA-Z0-9]/g, "");
+            return `hesami8_${cleanRoom}_${cleanUser}`;
+        }
+
+        function initPeerClient() {
+            if (typeof Peer === "undefined" || !currentRoomId || !currentUser) return;
+            destroyPeerClient();
+            const myPeerId = getPeerIdForUser(currentRoomId, currentUser.id);
+            peerInstance = new Peer(myPeerId);
+
+            peerInstance.on("call", (call) => {
+                if (shareActive && displayStream) {
+                    call.answer(displayStream);
+                    activeScreenCalls.push(call);
+                }
+            });
+        }
+
+        function destroyPeerClient() {
+            activeScreenCalls.forEach(c => {
+                try { c.close(); } catch (e) {}
+            });
+            activeScreenCalls = [];
+            if (peerInstance) {
+                try { peerInstance.destroy(); } catch (e) {}
+                peerInstance = null;
+            }
+        }
+
+        async function publishShareMeta(active) {
+            if (!currentRoomId || !currentUser) return;
+            const meta = active
+                ? {
+                    active: true,
+                    presenterId: currentUser.id,
+                    presenterPeerId: getPeerIdForUser(currentRoomId, currentUser.id),
+                    presenterName: currentUser.fullName,
+                    updatedAt: Date.now()
+                }
+                : { active: false, updatedAt: Date.now() };
+
+            if (roomBroadcastChannel) {
+                try {
+                    roomBroadcastChannel.postMessage({ type: "shareMeta", roomId: currentRoomId, meta });
+                } catch (e) {}
+            }
+            await dbPut(`screenShare/${currentRoomId}`, meta);
+        }
+
+        async function handleRemoteShareMeta(meta) {
+            if (!currentRoomId || !currentUser || shareActive) return;
+            const box = document.getElementById("screenshare-box");
+            const videoEl = document.getElementById("screen-share-video");
+            const infoEl = document.getElementById("share-peer-info");
+            const labelEl = document.getElementById("share-status-label");
+
+            if (!meta || !meta.active || (Date.now() - (meta.updatedAt || 0) > 45000)) {
+                lastKnownBroadcasterId = "";
+                if (!shareActive) {
+                    box.classList.add("hidden");
+                    if (videoEl) videoEl.srcObject = null;
+                }
+                return;
+            }
+
+            box.classList.remove("hidden");
+            if (labelEl) labelEl.textContent = `🖥️ اشتراک صفحه توسط ${meta.presenterName || "معلم"}`;
+
+            if (peerInstance && meta.presenterPeerId && meta.presenterPeerId !== lastKnownBroadcasterId) {
+                lastKnownBroadcasterId = meta.presenterPeerId;
+                if (infoEl) infoEl.textContent = "در حال دریافت تصویر صفحه نمایش...";
+                try {
+                    const dummyStream = new MediaStream();
+                    const call = peerInstance.call(meta.presenterPeerId, dummyStream);
+                    if (call) {
+                        call.on("stream", (remoteStream) => {
+                            if (videoEl) {
+                                videoEl.srcObject = remoteStream;
+                                videoEl.play().catch(() => {});
+                            }
+                            if (infoEl) infoEl.textContent = `پخش زنده صفحه نمایش ${meta.presenterName || ""}`;
+                        });
+                    }
+                } catch (e) {}
+            }
+        }
+
+        async function toggleScreenShare() {
+            if (currentUser.role !== "teacher" && currentUser.role !== "owner") return;
+            if (shareActive) {
+                stopScreenShare();
+                return;
+            }
+
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                    alert("مرورگر شما از اشتراک‌گذاری صفحه نمایش پشتیبانی نمی‌کند.");
+                    return;
+                }
+                displayStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { frameRate: 24 },
+                    audio: true
+                });
+
+                shareActive = true;
+                const box = document.getElementById("screenshare-box");
+                const videoEl = document.getElementById("screen-share-video");
+                const infoEl = document.getElementById("share-peer-info");
+                const labelEl = document.getElementById("share-status-label");
+
+                box.classList.remove("hidden");
+                if (labelEl) labelEl.textContent = "🖥️ شما در حال اشتراک‌گذاری صفحه نمایش هستید (PeerJS)";
+                if (infoEl) infoEl.textContent = "تصویر صفحه شما برای اعضای کلاس آماده ارسال است.";
+                if (videoEl) {
+                    videoEl.srcObject = displayStream;
+                    videoEl.play().catch(() => {});
+                }
+
+                const videoTrack = displayStream.getVideoTracks()[0];
+                if (videoTrack) {
+                    videoTrack.onended = () => stopScreenShare();
+                }
+
+                await publishShareMeta(true);
+
+                if (peerInstance) {
+                    const state = getRoomState(currentRoomId);
+                    const peerIds = Object.keys(state.participants || {}).filter(id => id !== currentUser.id);
+                    for (const uid of peerIds) {
+                        const targetPeerId = getPeerIdForUser(currentRoomId, uid);
+                        const call = peerInstance.call(targetPeerId, displayStream);
+                        if (call) activeScreenCalls.push(call);
+                    }
+                }
+            } catch (err) {
+                shareActive = false;
+            }
+            updateControlButtonsUI();
+        }
+
+        function stopScreenShare() {
+            shareActive = false;
+            lastKnownBroadcasterId = "";
+            if (displayStream) {
+                displayStream.getTracks().forEach(t => t.stop());
+                displayStream = null;
+            }
+            activeScreenCalls.forEach(c => {
+                try { c.close(); } catch (e) {}
+            });
+            activeScreenCalls = [];
+
+            const videoEl = document.getElementById("screen-share-video");
+            if (videoEl) videoEl.srcObject = null;
+            document.getElementById("screenshare-box").classList.add("hidden");
+            publishShareMeta(false);
+            updateControlButtonsUI();
+        }
+
         /* ================= صف اجازه گرفتن ================= */
         function toggleRaiseHand() {
             handRaised = !handRaised;
@@ -2170,223 +2238,6 @@
             }).join("");
         }
 
-        /* ================= تخته سیاه زنده و اشکال هندسی ================= */
-        function toggleBlackboardPanel() {
-            boardOpen = !boardOpen;
-            const box = document.getElementById("blackboard-box");
-            const btn = document.getElementById("blackboard-toggle-btn");
-            if (boardOpen) {
-                box.classList.remove("hidden");
-                btn.classList.add("active-blue");
-                initBlackboardCanvas();
-                syncBlackboardFromCloud(true);
-            } else {
-                box.classList.add("hidden");
-                btn.classList.remove("active-blue");
-            }
-        }
-
-        function setBoardTool(tool) {
-            boardTool = tool;
-            const tools = ["pen", "line", "rect", "circle", "triangle", "eraser"];
-            tools.forEach(t => {
-                const el = document.getElementById(`bb-tool-${t}`);
-                if (el) el.classList.toggle("active", t === tool);
-            });
-        }
-
-        function setBoardColor(color, dotEl) {
-            boardColor = color;
-            if (boardTool === "eraser") {
-                setBoardTool("pen");
-            }
-            document.querySelectorAll(".bb-color-dot").forEach(d => d.classList.remove("active"));
-            if (dotEl) dotEl.classList.add("active");
-        }
-
-        function drawGeometricShape(ctx, shape, x1, y1, x2, y2, color) {
-            ctx.save();
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 3.2;
-            ctx.lineCap = "round";
-            ctx.lineJoin = "round";
-            ctx.beginPath();
-
-            if (shape === "line") {
-                ctx.moveTo(x1, y1);
-                ctx.lineTo(x2, y2);
-            } else if (shape === "rect") {
-                ctx.rect(x1, y1, x2 - x1, y2 - y1);
-            } else if (shape === "circle") {
-                const rx = Math.abs(x2 - x1) / 2;
-                const ry = Math.abs(y2 - y1) / 2;
-                const cx = (x1 + x2) / 2;
-                const cy = (y1 + y2) / 2;
-                ctx.ellipse(cx, cy, Math.max(rx, 2), Math.max(ry, 2), 0, 0, Math.PI * 2);
-            } else if (shape === "triangle") {
-                const topX = (x1 + x2) / 2;
-                ctx.moveTo(topX, y1);
-                ctx.lineTo(x1, y2);
-                ctx.lineTo(x2, y2);
-                ctx.closePath();
-            }
-
-            ctx.stroke();
-            ctx.restore();
-        }
-
-        function initBlackboardCanvas() {
-            const canvas = document.getElementById("blackboard-canvas");
-            if (!canvas) return;
-            const rect = canvas.getBoundingClientRect();
-            const targetW = Math.min(Math.max(Math.floor(rect.width || 720), 320), 900);
-            const targetH = 320;
-            if (canvas.width !== targetW || canvas.height !== targetH) {
-                canvas.width = targetW;
-                canvas.height = targetH;
-            }
-
-            if (canvas.dataset.bound === "1") return;
-            canvas.dataset.bound = "1";
-
-            const canWrite = () => currentUser && (currentUser.role === "teacher" || currentUser.role === "owner");
-            const isShapeTool = () => ["line", "rect", "circle", "triangle"].includes(boardTool);
-
-            const getPos = (e) => {
-                const r = canvas.getBoundingClientRect();
-                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-                return {
-                    x: (clientX - r.left) * (canvas.width / r.width),
-                    y: (clientY - r.top) * (canvas.height / r.height)
-                };
-            };
-
-            const startDraw = (e) => {
-                if (!canWrite()) return;
-                e.preventDefault();
-                isDrawingBoard = true;
-                const pos = getPos(e);
-                startShapeX = pos.x;
-                startShapeY = pos.y;
-                lastBoardX = pos.x;
-                lastBoardY = pos.y;
-
-                if (isShapeTool()) {
-                    const ctx = canvas.getContext("2d");
-                    boardSnapshotBeforeShape = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                } else {
-                    boardSnapshotBeforeShape = null;
-                }
-            };
-
-            const moveDraw = (e) => {
-                if (!isDrawingBoard || !canWrite()) return;
-                e.preventDefault();
-                const pos = getPos(e);
-                const ctx = canvas.getContext("2d");
-
-                if (isShapeTool() && boardSnapshotBeforeShape) {
-                    ctx.putImageData(boardSnapshotBeforeShape, 0, 0);
-                    drawGeometricShape(ctx, boardTool, startShapeX, startShapeY, pos.x, pos.y, boardColor);
-                    return;
-                }
-
-                ctx.lineCap = "round";
-                ctx.lineJoin = "round";
-                if (boardTool === "eraser") {
-                    ctx.globalCompositeOperation = "destination-out";
-                    ctx.lineWidth = 22;
-                } else {
-                    ctx.globalCompositeOperation = "source-over";
-                    ctx.strokeStyle = boardColor;
-                    ctx.lineWidth = 3.5;
-                }
-                ctx.beginPath();
-                ctx.moveTo(lastBoardX, lastBoardY);
-                ctx.lineTo(pos.x, pos.y);
-                ctx.stroke();
-                ctx.globalCompositeOperation = "source-over";
-                lastBoardX = pos.x;
-                lastBoardY = pos.y;
-            };
-
-            const endDraw = () => {
-                if (!isDrawingBoard) return;
-                isDrawingBoard = false;
-                boardSnapshotBeforeShape = null;
-                pushBlackboardToCloud();
-            };
-
-            canvas.addEventListener("mousedown", startDraw);
-            canvas.addEventListener("mousemove", moveDraw);
-            window.addEventListener("mouseup", endDraw);
-            canvas.addEventListener("touchstart", startDraw, { passive: false });
-            canvas.addEventListener("touchmove", moveDraw, { passive: false });
-            window.addEventListener("touchend", endDraw);
-        }
-
-        function writeTextOnBlackboard() {
-            if (!currentUser || (currentUser.role !== "teacher" && currentUser.role !== "owner")) return;
-            const input = document.getElementById("bb-text-input");
-            const text = input.value.trim();
-            if (!text) return;
-
-            initBlackboardCanvas();
-            const canvas = document.getElementById("blackboard-canvas");
-            const ctx = canvas.getContext("2d");
-            ctx.globalCompositeOperation = "source-over";
-            ctx.fillStyle = boardColor;
-            ctx.font = "bold 20px Vazirmatn, sans-serif";
-            ctx.textAlign = "right";
-            ctx.fillText(text, canvas.width - 24, boardTextLineY);
-
-            boardTextLineY += 34;
-            if (boardTextLineY > canvas.height - 20) {
-                boardTextLineY = 44;
-            }
-
-            input.value = "";
-            pushBlackboardToCloud();
-        }
-
-        function clearBlackboard() {
-            if (!currentUser || (currentUser.role !== "teacher" && currentUser.role !== "owner")) return;
-            const canvas = document.getElementById("blackboard-canvas");
-            const ctx = canvas.getContext("2d");
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            boardTextLineY = 44;
-            pushBlackboardToCloud();
-        }
-
-        function pushBlackboardToCloud() {
-            if (!currentRoomId) return;
-            const canvas = document.getElementById("blackboard-canvas");
-            const dataUrl = canvas.toDataURL("image/png");
-            lastRenderedBoardHash = dataUrl;
-            dbPut(`boards/${currentRoomId}`, {
-                image: dataUrl,
-                updatedAt: Date.now()
-            });
-        }
-
-        async function syncBlackboardFromCloud(forceDraw = false) {
-            if (!currentRoomId || !boardOpen || isDrawingBoard) return;
-            const boardData = await dbGet(`boards/${currentRoomId}`);
-            if (!boardData || !boardData.image) return;
-            if (!forceDraw && boardData.image === lastRenderedBoardHash) return;
-            lastRenderedBoardHash = boardData.image;
-
-            const canvas = document.getElementById("blackboard-canvas");
-            const ctx = canvas.getContext("2d");
-            const img = new Image();
-            img.onload = () => {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            };
-            img.src = boardData.image;
-        }
-
         /* ================= گفت‌وگوی کلاس ================= */
         function sendChatMessage(e) {
             e.preventDefault();
@@ -2418,54 +2269,6 @@
             box.scrollTop = box.scrollHeight;
         }
 
-        /* ================= اشتراک‌گذاری صفحه نمایش ================= */
-        function toggleScreenShare() {
-            if (currentUser.role !== "teacher" && currentUser.role !== "owner") return;
-
-            const box = document.getElementById("screenshare-box");
-            const mount = document.getElementById("jitsi-share-mount");
-
-            if (!shareActive) {
-                shareActive = true;
-                box.classList.remove("hidden");
-                mount.innerHTML = "";
-
-                const roomSlug = `HessamiEighth_${currentRoomId.replace(/[^a-zA-Z0-9]/g, "")}`;
-                jitsiApi = new JitsiMeetExternalAPI("meet.jit.si", {
-                    roomName: roomSlug,
-                    width: "100%",
-                    height: 360,
-                    parentNode: mount,
-                    userInfo: { displayName: currentUser.fullName },
-                    configOverwrite: {
-                        prejoinPageEnabled: false,
-                        startWithAudioMuted: true,
-                        startWithVideoMuted: true,
-                        disableDeepLinking: true
-                    },
-                    interfaceConfigOverwrite: {
-                        TOOLBAR_BUTTONS: ["desktop", "fullscreen", "hangup"]
-                    }
-                });
-
-                jitsiApi.addListener("videoConferenceJoined", () => {
-                    try {
-                        jitsiApi.executeCommand("toggleShareScreen");
-                    } catch (e) {}
-                });
-            } else {
-                shareActive = false;
-                if (jitsiApi) {
-                    jitsiApi.dispose();
-                    jitsiApi = null;
-                }
-                mount.innerHTML = "";
-                box.classList.add("hidden");
-            }
-
-            updateControlButtonsUI();
-        }
-
         function updateControlButtonsUI() {
             const micBtn = document.getElementById("mic-btn");
             micBtn.textContent = micEnabled ? "🎙️ میکروفون باز" : "🎙️ میکروفون بسته";
@@ -2488,21 +2291,13 @@
             stopVoiceActivityDetection();
             cleanupWebRTCConnections();
             closeAudioBridge();
+            stopScreenShare();
+            destroyPeerClient();
 
             if (roomBroadcastChannel) {
                 try { roomBroadcastChannel.close(); } catch (e) {}
                 roomBroadcastChannel = null;
             }
-
-            if (jitsiApi) {
-                jitsiApi.dispose();
-                jitsiApi = null;
-            }
-            shareActive = false;
-            boardOpen = false;
-            document.getElementById("jitsi-share-mount").innerHTML = "";
-            document.getElementById("screenshare-box").classList.add("hidden");
-            document.getElementById("blackboard-box").classList.add("hidden");
 
             if (currentRoomId && currentUser) {
                 const state = getRoomState(currentRoomId);
