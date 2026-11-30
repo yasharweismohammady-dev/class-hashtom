@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>سایت کلاس آنلاین مدرسه حسامی (کلاس هشتم)</title>
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';"></script>
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
     <style>
         :root {
@@ -29,7 +29,7 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
-            font-family: 'Vazirmatn', sans-serif;
+            font-family: 'Vazirmatn', Tahoma, sans-serif;
         }
 
         body {
@@ -378,11 +378,12 @@
             background: rgba(239, 68, 68, 0.18);
             border: 1px solid rgba(239, 68, 68, 0.45);
             color: #fca5a5;
-            border-radius: 12px;
+            border-radius: 13px;
             padding: 9px 15px;
             font-size: 0.84rem;
-            font-weight: 700;
+            font-weight: 800;
             cursor: pointer;
+            white-space: nowrap;
         }
 
         .rooms-grid {
@@ -977,7 +978,7 @@
                         <h2 class="panel-title">گزارش جامع حضور و غیاب سامانه (مالک)</h2>
                         <div style="display:flex; gap:8px; flex-wrap:wrap;">
                             <button type="button" class="create-btn" style="padding: 9px 15px; font-size: 0.84rem;" onclick="exportAttendanceCSV()">دانلود گزارش (CSV)</button>
-                            <button type="button" class="reset-btn" onclick="resetAttendanceLogs()">🗑️ بازنشانی (حذف) حضور و غیاب</button>
+                            <button type="button" class="reset-btn" onclick="resetAttendanceLogs()">🗑️ بازنشانی / حذف حضور و غیاب</button>
                         </div>
                     </div>
                     <div id="attendance-stats" class="stats-row"></div>
@@ -1045,17 +1046,20 @@
 
                 <div id="audio-bridge-box" class="audio-bridge-box hidden">
                     <div class="screenshare-bar">
-                        <span>🔊 پخش زنده صدای کلاس (WebRTC + پل صوتی ابری)</span>
+                        <span>🔊 پخش زنده صدای کلاس (اتصال مستقیم WebRTC)</span>
                         <button type="button" class="mini-btn mini-dismiss" onclick="closeAudioBridge()">بستن کادر صوت</button>
                     </div>
                     <div class="audio-engine-inner">
                         <div>
-                            <div id="webrtc-audio-state" style="font-size: 0.88rem; font-weight: 700; color: #6ee7b7;">بلندگو فعال است و صدای بقیه اعضای کلاس پخش می‌شود.</div>
+                            <div id="webrtc-audio-state" style="font-size: 0.88rem; font-weight: 700; color: #6ee7b7;">بلندگو فعال شد و آماده دریافت صدای اعضای کلاس است.</div>
                             <div id="webrtc-peers-list" class="audio-peers-list"></div>
                         </div>
-                        <button type="button" class="mini-btn mini-allow" onclick="toggleMic()">تغییر وضعیت میکروفون</button>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                            <button type="button" class="mini-btn mini-allow" onclick="toggleMic()">تغییر وضعیت میکروفون</button>
+                            <button type="button" class="bb-tool-btn" onclick="reconnectAudioBetweenDevices()">🔄 اتصال مجدد صدا</button>
+                        </div>
                     </div>
-                    <div id="remote-audio-streams" class="hidden"></div>
+                    <div id="remote-audio-streams"></div>
                 </div>
 
                 <div id="screenshare-box" class="screenshare-box hidden">
@@ -1122,9 +1126,10 @@
         const MAX_ROOM_CAPACITY = 80;
         const RTC_CONFIG = {
             iceServers: [
+                { urls: "stun:stun.cloudflare.com:3478" },
                 { urls: "stun:stun.l.google.com:19302" },
                 { urls: "stun:stun1.l.google.com:19302" },
-                { urls: "stun:stun.cloudflare.com:3478" }
+                { urls: "stun:openrelay.metered.ca:80" }
             ]
         };
 
@@ -1146,12 +1151,6 @@
         let speakingCheckTimer = null;
         let isCurrentlySpeaking = false;
 
-        /* پل صوتی پشتیبان برای شبکه‌های محدود بدون نیاز به سرور STUN خارجی */
-        let audioRelayRecorder = null;
-        let audioRelayTimer = null;
-        let playedRelayIds = new Set();
-
-        /* صدای مستقیم WebRTC */
         let peerConnections = {};
         let offeredPeers = new Set();
         let processedSignalIds = new Set();
@@ -1163,7 +1162,6 @@
         let heartbeatTimer = null;
         let syncPollingTimer = null;
 
-        /* تنظیمات تخته سیاه و اشکال هندسی */
         let boardOpen = false;
         let boardTool = "pen";
         let boardColor = "#ffffff";
@@ -1181,15 +1179,430 @@
 
         async function dbGet(path) {
             try {
-                const res = await fetch(`${DB_BASE_URL}/${path}.json?t=${Date.now()}`); if (!res.ok) return null; return await res.json(); } catch (e) { return null; } }  async function dbPut(path, data) { try { await fetch(`${DB_BASE_URL}/${path}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) }); } catch (e) {} }  function formatShamsiNow() { try { return new Intl.DateTimeFormat("fa-IR", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date()); } catch (e) { return new Date().toLocaleString("fa-IR"); } }  function getInitials(fullName) { const parts = (fullName \vert{}\vert{} "").trim().split(/\s+/).filter(Boolean); if (parts.length === 0) return "؟"; if (parts.length === 1) return parts[0].slice(0, 2); return `${parts[0][0]}‌${parts[parts.length - 1][0]}`; }  function getAvatarGradient(name) { const gradients = [ "linear-gradient(135deg, #2563eb, #06b6d4)", "linear-gradient(135deg, #7c3aed, #ec4899)", "linear-gradient(135deg, #059669, #10b981)", "linear-gradient(135deg, #d97706, #f59e0b)", "linear-gradient(135deg, #4f46e5, #3b82f6)" ]; let hash = 0; for (let i = 0; i < name.length; i++) { hash = name.charCodeAt(i) + ((hash << 5) - hash); } return gradients[Math.abs(hash) \% gradients.length]; }  function getDefaultRooms() { return [ { id: "room_801_main", title: "کلاس آنلاین عمومی هشتم 801", targetClass: "801", creator: "مدیریت مدرسه حسامی", createdAt: "ثابت سامانه" }, { id: "room_802_main", title: "کلاس آنلاین عمومی هشتم 802", targetClass: "802", creator: "مدیریت مدرسه حسامی", createdAt: "ثابت سامانه" } ]; }  function getRooms() { if (Array.isArray(cachedRooms) && cachedRooms.length > 0) { return cachedRooms; } try { const raw = localStorage.getItem(STORAGE_KEYS.ROOMS); if (raw) { const parsed = JSON.parse(raw); if (Array.isArray(parsed) && parsed.length > 0) { cachedRooms = parsed; return parsed; } } } catch (e) {} const defaults = getDefaultRooms(); cachedRooms = defaults; localStorage.setItem(STORAGE_KEYS.ROOMS, JSON.stringify(defaults)); return defaults; }  function saveRooms(rooms) { cachedRooms = rooms; localStorage.setItem(STORAGE_KEYS.ROOMS, JSON.stringify(rooms)); dbPut("rooms", rooms); }  function getAttendanceLogs() { if (Array.isArray(cachedLogs)) { return cachedLogs; } try { const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS) \vert{}\vert{} "[]"); cachedLogs = Array.isArray(parsed) ? parsed : []; return cachedLogs; } catch (e) { return []; } }  function saveAttendanceLogs(logs) { cachedLogs = logs; localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs)); dbPut("logs", logs); }  function normalizeRoomState(rawState) { const participants = {}; const hands = {}; let chat = [];  if (rawState && typeof rawState === "object") { if (rawState.participants && typeof rawState.participants === "object") { Object.entries(rawState.participants).forEach(([uid, p]) => { if (p && typeof p === "object") { participants[uid] = { ...p, id: p.id \vert{}\vert{} uid }; } }); } if (rawState.hands && typeof rawState.hands === "object") { Object.entries(rawState.hands).forEach(([uid, h]) => { if (h && typeof h === "object") { hands[uid] = { ...h, userId: h.userId \vert{}\vert{} uid }; } }); } if (Array.isArray(rawState.chat)) { chat = rawState.chat; } }  return { participants, hands, chat }; }  async function syncFromCloud() { const [remoteRooms, remoteLogs] = await Promise.all([ dbGet("rooms"), dbGet("logs") ]);  if (Array.isArray(remoteRooms) && remoteRooms.length > 0) { cachedRooms = remoteRooms; localStorage.setItem(STORAGE_KEYS.ROOMS, JSON.stringify(remoteRooms)); } else if (remoteRooms === null) { dbPut("rooms", getRooms()); }  if (Array.isArray(remoteLogs)) { cachedLogs = remoteLogs; localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(remoteLogs)); }  if (currentUser && !currentRoomId) { renderRoomsList(); if (currentUser.role === "owner") { renderAttendancePanel(); } }  if (currentRoomId) { const [roomState, shareMeta] = await Promise.all([ dbGet(`roomStates/${currentRoomId}`),
-                    dbGet(`screenShare/${currentRoomId}`) ]);  if (roomState && typeof roomState === "object") { const localState = getRoomState(currentRoomId); const merged = normalizeRoomState({ participants: { ...localState.participants, ...(roomState.participants \vert{}\vert{} {}) }, hands: { ...localState.hands, ...(roomState.hands \vert{}\vert{} {}) }, chat: Array.isArray(roomState.chat) && roomState.chat.length >= localState.chat.length ? roomState.chat : localState.chat }); if (currentUser && localState.participants[currentUser.id]) { const mine = localState.participants[currentUser.id]; const remoteMine = merged.participants[currentUser.id]; if (!remoteMine \vert{}\vert{} (mine.lastSeen \vert{}\vert{} 0) >= (remoteMine.lastSeen \vert{}\vert{} 0)) { merged.participants[currentUser.id] = mine; } } localStorage.setItem(getRoomStateKey(currentRoomId), JSON.stringify(merged)); }  renderRoomParticipants(); renderRaiseHandQueue(); renderChatMessages(); renderAudioBridgeStatus(); await ensureAudioLinksWithPeers(false); await pollWebRTCSignals(); await pollAudioRelayChunks(); await handleRemoteShareMeta(shareMeta); if (boardOpen) { await syncBlackboardFromCloud(); } } }  /* ================= مدیریت فرم ورود ================= */ function selectRole(role) { selectedRole = role; document.querySelectorAll(".role-card").forEach(btn => { btn.classList.toggle("active", btn.dataset.role === role); });  const studentClassBox = document.getElementById("student-class-box"); const passwordBox = document.getElementById("password-box"); const passwordLabel = document.getElementById("password-label"); const passwordInput = document.getElementById("password-input"); const errorBox = document.getElementById("auth-error");  errorBox.classList.add("hidden"); passwordInput.value = "";  if (role === "student") { studentClassBox.classList.remove("hidden"); passwordBox.classList.add("hidden"); } else if (role === "teacher") { studentClassBox.classList.add("hidden"); passwordBox.classList.remove("hidden"); passwordLabel.textContent = "رمز ورود معلم:"; passwordInput.placeholder = "رمز معلم را وارد کنید..."; } else if (role === "owner") { studentClassBox.classList.add("hidden"); passwordBox.classList.remove("hidden"); passwordLabel.textContent = "رمز ورود مالک سامانه:"; passwordInput.placeholder = "رمز اختصاصی مالک را وارد کنید..."; } }  function selectStudentClass(cls) { selectedClass = cls; document.querySelectorAll(".class-choice-btn").forEach(btn => { btn.classList.toggle("active", btn.dataset.class === cls); }); }  function showAuthError(msg) { const box = document.getElementById("auth-error"); box.textContent = msg; box.classList.remove("hidden"); }  async function handleLogin() { const fullName = document.getElementById("fullname-input").value.trim(); const password = document.getElementById("password-input").value.trim();  if (!fullName \vert{}\vert{} fullName.length < 3) { showAuthError("لطفاً نام و نام خانوادگی خود را به صورت کامل وارد کنید."); return; }  if (selectedRole === "teacher" && !PASSWORDS.TEACHER.includes(password)) { showAuthError("رمز ورود معلم اشتباه است."); return; }  if (selectedRole === "owner" && password !== PASSWORDS.OWNER) { showAuthError("رمز ورود مالک اشتباه است."); return; }  await syncFromCloud();  const userId = "usr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6); const loginTime = formatShamsiNow(); const userClass = selectedRole === "student" ? selectedClass : "801 / 802";  currentUser = { id: userId, fullName, role: selectedRole, studentClass: userClass, loginTime };  const logs = getAttendanceLogs(); currentLogId = "log_" + Date.now(); logs.unshift({ logId: currentLogId, userId: currentUser.id, fullName: currentUser.fullName, role: currentUser.role, studentClass: currentUser.studentClass, roomTitle: "پورتال اصلی", loginTime, logoutTime: "—", status: "حاضر در سامانه" }); saveAttendanceLogs(logs);  sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({ user: currentUser, logId: currentLogId }));  openDashboard(); }  function getRoleTitleFa(role) { if (role === "owner") return "مالک سامانه"; if (role === "teacher") return "معلم"; return "دانش‌آموز"; }  /* ================= داشبورد و مدیریت کلاس‌ها ================= */ function openDashboard() { document.getElementById("auth-view").classList.add("hidden"); document.getElementById("room-view").classList.add("hidden"); document.getElementById("dashboard-view").classList.remove("hidden");  const badge = document.getElementById("user-badge"); badge.className = "user-pill"; if (currentUser.role === "owner") { badge.classList.add("pill-owner"); badge.textContent = `👑 مالک: ${currentUser.fullName}`;
+                const res = await fetch(`${DB_BASE_URL}/${path}.json?t=${Date.now()}`);
+                if (!res.ok) return null;
+                return await res.json();
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function dbPut(path, data) {
+            try {
+                await fetch(`${DB_BASE_URL}/${path}.json`, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(data)
+                });
+            } catch (e) {}
+        }
+
+        function formatShamsiNow() {
+            try {
+                return new Intl.DateTimeFormat("fa-IR", {
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit"
+                }).format(new Date());
+            } catch (e) {
+                return new Date().toLocaleString("fa-IR");
+            }
+        }
+
+        function getInitials(fullName) {
+            const parts = (fullName || "").trim().split(/\s+/).filter(Boolean);
+            if (parts.length === 0) return "؟";
+            if (parts.length === 1) return parts[0].slice(0, 2);
+            return `${parts[0][0]}‌${parts[parts.length - 1][0]}`;
+        }
+
+        function getAvatarGradient(name) {
+            const gradients = [
+                "linear-gradient(135deg, #2563eb, #06b6d4)",
+                "linear-gradient(135deg, #7c3aed, #ec4899)",
+                "linear-gradient(135deg, #059669, #10b981)",
+                "linear-gradient(135deg, #d97706, #f59e0b)",
+                "linear-gradient(135deg, #4f46e5, #3b82f6)"
+            ];
+            let hash = 0;
+            for (let i = 0; i < name.length; i++) {
+                hash = name.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return gradients[Math.abs(hash) % gradients.length];
+        }
+
+        function getDefaultRooms() {
+            return [
+                {
+                    id: "room_801_main",
+                    title: "کلاس آنلاین عمومی هشتم 801",
+                    targetClass: "801",
+                    creator: "مدیریت مدرسه حسامی",
+                    createdAt: "ثابت سامانه"
+                },
+                {
+                    id: "room_802_main",
+                    title: "کلاس آنلاین عمومی هشتم 802",
+                    targetClass: "802",
+                    creator: "مدیریت مدرسه حسامی",
+                    createdAt: "ثابت سامانه"
+                }
+            ];
+        }
+
+        function getRooms() {
+            if (Array.isArray(cachedRooms) && cachedRooms.length > 0) {
+                return cachedRooms;
+            }
+            try {
+                const raw = localStorage.getItem(STORAGE_KEYS.ROOMS);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        cachedRooms = parsed;
+                        return parsed;
+                    }
+                }
+            } catch (e) {}
+            const defaults = getDefaultRooms();
+            cachedRooms = defaults;
+            localStorage.setItem(STORAGE_KEYS.ROOMS, JSON.stringify(defaults));
+            return defaults;
+        }
+
+        function saveRooms(rooms) {
+            cachedRooms = rooms;
+            localStorage.setItem(STORAGE_KEYS.ROOMS, JSON.stringify(rooms));
+            dbPut("rooms", rooms);
+        }
+
+        function getAttendanceLogs() {
+            if (Array.isArray(cachedLogs)) {
+                return cachedLogs;
+            }
+            try {
+                const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.LOGS) || "[]");
+                cachedLogs = Array.isArray(parsed) ? parsed : [];
+                return cachedLogs;
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveAttendanceLogs(logs) {
+            cachedLogs = logs;
+            localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
+            dbPut("logs", logs);
+        }
+
+        async function resetAttendanceLogs() {
+            if (!currentUser || currentUser.role !== "owner") return;
+            if (!confirm("آیا مطمئن هستید که می‌خواهید کل گزارش حضور و غیاب را حذف و بازنشانی کنید؟")) return;
+            cachedLogs = [];
+            localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify([]));
+            await dbPut("logs", []);
+            renderAttendancePanel();
+        }
+
+        function normalizeRoomState(rawState) {
+            const participants = {};
+            const hands = {};
+            let chat = [];
+
+            if (rawState && typeof rawState === "object") {
+                if (rawState.participants && typeof rawState.participants === "object") {
+                    Object.entries(rawState.participants).forEach(([uid, p]) => {
+                        if (p && typeof p === "object") {
+                            participants[uid] = { ...p, id: p.id || uid };
+                        }
+                    });
+                }
+                if (rawState.hands && typeof rawState.hands === "object") {
+                    Object.entries(rawState.hands).forEach(([uid, h]) => {
+                        if (h && typeof h === "object") {
+                            hands[uid] = { ...h, userId: h.userId || uid };
+                        }
+                    });
+                }
+                if (Array.isArray(rawState.chat)) {
+                    chat = rawState.chat;
+                }
+            }
+
+            return { participants, hands, chat };
+        }
+
+        async function syncFromCloud() {
+            const [remoteRooms, remoteLogs] = await Promise.all([
+                dbGet("rooms"),
+                dbGet("logs")
+            ]);
+
+            if (Array.isArray(remoteRooms) && remoteRooms.length > 0) {
+                cachedRooms = remoteRooms;
+                localStorage.setItem(STORAGE_KEYS.ROOMS, JSON.stringify(remoteRooms));
+            } else if (remoteRooms === null) {
+                dbPut("rooms", getRooms());
+            }
+
+            if (Array.isArray(remoteLogs)) {
+                cachedLogs = remoteLogs;
+                localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(remoteLogs));
+            }
+
+            if (currentUser && !currentRoomId) {
+                renderRoomsList();
+                if (currentUser.role === "owner") {
+                    renderAttendancePanel();
+                }
+            }
+
+            if (currentRoomId) {
+                const [roomState, shareMeta] = await Promise.all([
+                    dbGet(`roomStates/${currentRoomId}`),
+                    dbGet(`screenShare/${currentRoomId}`)
+                ]);
+
+                if (roomState && typeof roomState === "object") {
+                    const localState = getRoomState(currentRoomId);
+                    const merged = normalizeRoomState({
+                        participants: { ...localState.participants, ...(roomState.participants || {}) },
+                        hands: { ...localState.hands, ...(roomState.hands || {}) },
+                        chat: Array.isArray(roomState.chat) && roomState.chat.length >= localState.chat.length
+                            ? roomState.chat
+                            : localState.chat
+                    });
+                    if (currentUser && localState.participants[currentUser.id]) {
+                        const mine = localState.participants[currentUser.id];
+                        const remoteMine = merged.participants[currentUser.id];
+                        if (!remoteMine || (mine.lastSeen || 0) >= (remoteMine.lastSeen || 0)) {
+                            merged.participants[currentUser.id] = mine;
+                        }
+                    }
+                    localStorage.setItem(getRoomStateKey(currentRoomId), JSON.stringify(merged));
+                }
+
+                renderRoomParticipants();
+                renderRaiseHandQueue();
+                renderChatMessages();
+                renderAudioBridgeStatus();
+                await ensureAudioLinksWithPeers(false);
+                await pollWebRTCSignals();
+                await handleRemoteShareMeta(shareMeta);
+                if (boardOpen) {
+                    await syncBlackboardFromCloud();
+                }
+            }
+        }
+
+        /* ================= مدیریت فرم ورود ================= */
+        function selectRole(role) {
+            selectedRole = role;
+            document.querySelectorAll(".role-card").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.role === role);
+            });
+
+            const studentClassBox = document.getElementById("student-class-box");
+            const passwordBox = document.getElementById("password-box");
+            const passwordLabel = document.getElementById("password-label");
+            const passwordInput = document.getElementById("password-input");
+            const errorBox = document.getElementById("auth-error");
+
+            errorBox.classList.add("hidden");
+            passwordInput.value = "";
+
+            if (role === "student") {
+                studentClassBox.classList.remove("hidden");
+                passwordBox.classList.add("hidden");
+            } else if (role === "teacher") {
+                studentClassBox.classList.add("hidden");
+                passwordBox.classList.remove("hidden");
+                passwordLabel.textContent = "رمز ورود معلم:";
+                passwordInput.placeholder = "رمز معلم را وارد کنید...";
+            } else if (role === "owner") {
+                studentClassBox.classList.add("hidden");
+                passwordBox.classList.remove("hidden");
+                passwordLabel.textContent = "رمز ورود مالک سامانه:";
+                passwordInput.placeholder = "رمز اختصاصی مالک را وارد کنید...";
+            }
+        }
+
+        function selectStudentClass(cls) {
+            selectedClass = cls;
+            document.querySelectorAll(".class-choice-btn").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.class === cls);
+            });
+        }
+
+        function showAuthError(msg) {
+            const box = document.getElementById("auth-error");
+            box.textContent = msg;
+            box.classList.remove("hidden");
+        }
+
+        async function handleLogin() {
+            const fullName = document.getElementById("fullname-input").value.trim();
+            const password = document.getElementById("password-input").value.trim();
+
+            if (!fullName || fullName.length < 3) {
+                showAuthError("لطفاً نام و نام خانوادگی خود را به صورت کامل وارد کنید.");
+                return;
+            }
+
+            if (selectedRole === "teacher" && !PASSWORDS.TEACHER.includes(password)) {
+                showAuthError("رمز ورود معلم اشتباه است.");
+                return;
+            }
+
+            if (selectedRole === "owner" && password !== PASSWORDS.OWNER) {
+                showAuthError("رمز ورود مالک اشتباه است.");
+                return;
+            }
+
+            await syncFromCloud();
+
+            const userId = "usr_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+            const loginTime = formatShamsiNow();
+            const userClass = selectedRole === "student" ? selectedClass : "801 / 802";
+
+            currentUser = {
+                id: userId,
+                fullName,
+                role: selectedRole,
+                studentClass: userClass,
+                loginTime
+            };
+
+            const logs = getAttendanceLogs();
+            currentLogId = "log_" + Date.now();
+            logs.unshift({
+                logId: currentLogId,
+                userId: currentUser.id,
+                fullName: currentUser.fullName,
+                role: currentUser.role,
+                studentClass: currentUser.studentClass,
+                roomTitle: "پورتال اصلی",
+                loginTime,
+                logoutTime: "—",
+                status: "حاضر در سامانه"
+            });
+            saveAttendanceLogs(logs);
+
+            sessionStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify({
+                user: currentUser,
+                logId: currentLogId
+            }));
+
+            openDashboard();
+        }
+
+        function getRoleTitleFa(role) {
+            if (role === "owner") return "مالک سامانه";
+            if (role === "teacher") return "معلم";
+            return "دانش‌آموز";
+        }
+
+        /* ================= داشبورد و مدیریت کلاس‌ها ================= */
+        function openDashboard() {
+            document.getElementById("auth-view").classList.add("hidden");
+            document.getElementById("room-view").classList.add("hidden");
+            document.getElementById("dashboard-view").classList.remove("hidden");
+
+            const badge = document.getElementById("user-badge");
+            badge.className = "user-pill";
+            if (currentUser.role === "owner") {
+                badge.classList.add("pill-owner");
+                badge.textContent = `👑 مالک: ${currentUser.fullName}`;
             } else if (currentUser.role === "teacher") {
                 badge.classList.add("pill-teacher");
-                badge.textContent = `👨‍🏫 معلم: ${currentUser.fullName}`; } else { badge.classList.add("pill-student"); badge.textContent = `🎓 دانش‌آموز کلاس ${currentUser.studentClass}: ${currentUser.fullName}`; }  document.getElementById("welcome-banner-text").textContent = `حضور ${currentUser.fullName} (${getRoleTitleFa(currentUser.role)} -${currentUser.studentClass}) ثبت شد.`;
+                badge.textContent = `👨‍🏫 معلم: ${currentUser.fullName}`;
+            } else {
+                badge.classList.add("pill-student");
+                badge.textContent = `🎓 دانش‌آموز کلاس ${currentUser.studentClass}: ${currentUser.fullName}`;
+            }
+
+            document.getElementById("welcome-banner-text").textContent =
+                `حضور ${currentUser.fullName} (${getRoleTitleFa(currentUser.role)} - ${currentUser.studentClass}) ثبت شد.`;
             document.getElementById("login-time-text").textContent =
-                `زمان ورود: ${currentUser.loginTime} • لیست کلاس‌ها با دیتابیس همگام است.`;  const teacherPanel = document.getElementById("teacher-create-panel"); if (currentUser.role === "teacher") { teacherPanel.classList.remove("hidden"); } else { teacherPanel.classList.add("hidden"); }  const attendanceTabBtn = document.getElementById("tab-attendance-btn"); if (currentUser.role === "owner") { attendanceTabBtn.classList.remove("hidden"); renderAttendancePanel(); } else { attendanceTabBtn.classList.add("hidden"); }  switchDashboardTab("rooms"); renderRoomsList(); syncFromCloud(); }  function switchDashboardTab(tab) { const roomsTab = document.getElementById("dashboard-rooms-tab"); const attendanceTab = document.getElementById("dashboard-attendance-tab"); const roomsBtn = document.getElementById("tab-rooms-btn"); const attendanceBtn = document.getElementById("tab-attendance-btn");  if (tab === "attendance" && currentUser.role === "owner") { roomsTab.classList.add("hidden"); attendanceTab.classList.remove("hidden"); roomsBtn.classList.remove("active"); attendanceBtn.classList.add("active"); renderAttendancePanel(); } else { attendanceTab.classList.add("hidden"); roomsTab.classList.remove("hidden"); attendanceBtn.classList.remove("active"); roomsBtn.classList.add("active"); renderRoomsList(); } }  function createOnlineClass() { if (currentUser.role !== "teacher") return;  const titleInput = document.getElementById("new-room-title"); const targetSelect = document.getElementById("new-room-target"); const title = titleInput.value.trim();  if (!title) { alert("لطفاً عنوان کلاس یا درس را وارد کنید."); return; }  const rooms = getRooms(); rooms.unshift({ id: "room_" + Date.now(), title, targetClass: targetSelect.value, creator: currentUser.fullName, createdAt: formatShamsiNow() }); saveRooms(rooms); titleInput.value = ""; renderRoomsList(); }  function deleteOnlineClass(roomId) { if (currentUser.role !== "teacher" && currentUser.role !== "owner") return; const rooms = getRooms().filter(r => r.id !== roomId); saveRooms(rooms); dbPut(`roomStates/${roomId}`, null);
-            dbPut(`boards/${roomId}`, null); dbPut(`audioSignals/${roomId}`, null);
-            dbPut(`audioChunks/${roomId}`, null); dbPut(`screenShare/${roomId}`, null);
+                `زمان ورود: ${currentUser.loginTime} • لیست کلاس‌ها با دیتابیس همگام است.`;
+
+            const teacherPanel = document.getElementById("teacher-create-panel");
+            if (currentUser.role === "teacher") {
+                teacherPanel.classList.remove("hidden");
+            } else {
+                teacherPanel.classList.add("hidden");
+            }
+
+            const attendanceTabBtn = document.getElementById("tab-attendance-btn");
+            if (currentUser.role === "owner") {
+                attendanceTabBtn.classList.remove("hidden");
+                renderAttendancePanel();
+            } else {
+                attendanceTabBtn.classList.add("hidden");
+            }
+
+            switchDashboardTab("rooms");
+            renderRoomsList();
+            syncFromCloud();
+        }
+
+        function switchDashboardTab(tab) {
+            const roomsTab = document.getElementById("dashboard-rooms-tab");
+            const attendanceTab = document.getElementById("dashboard-attendance-tab");
+            const roomsBtn = document.getElementById("tab-rooms-btn");
+            const attendanceBtn = document.getElementById("tab-attendance-btn");
+
+            if (tab === "attendance" && currentUser.role === "owner") {
+                roomsTab.classList.add("hidden");
+                attendanceTab.classList.remove("hidden");
+                roomsBtn.classList.remove("active");
+                attendanceBtn.classList.add("active");
+                renderAttendancePanel();
+            } else {
+                attendanceTab.classList.add("hidden");
+                roomsTab.classList.remove("hidden");
+                attendanceBtn.classList.remove("active");
+                roomsBtn.classList.add("active");
+                renderRoomsList();
+            }
+        }
+
+        function createOnlineClass() {
+            if (currentUser.role !== "teacher") return;
+
+            const titleInput = document.getElementById("new-room-title");
+            const targetSelect = document.getElementById("new-room-target");
+            const title = titleInput.value.trim();
+
+            if (!title) {
+                alert("لطفاً عنوان کلاس یا درس را وارد کنید.");
+                return;
+            }
+
+            const rooms = getRooms();
+            rooms.unshift({
+                id: "room_" + Date.now(),
+                title,
+                targetClass: targetSelect.value,
+                creator: currentUser.fullName,
+                createdAt: formatShamsiNow()
+            });
+            saveRooms(rooms);
+            titleInput.value = "";
+            renderRoomsList();
+        }
+
+        function deleteOnlineClass(roomId) {
+            if (currentUser.role !== "teacher" && currentUser.role !== "owner") return;
+            const rooms = getRooms().filter(r => r.id !== roomId);
+            saveRooms(rooms);
+            dbPut(`roomStates/${roomId}`, null);
+            dbPut(`boards/${roomId}`, null);
+            dbPut(`audioSignals/${roomId}`, null);
+            dbPut(`screenShare/${roomId}`, null);
             renderRoomsList();
         }
 
@@ -1257,4 +1670,1151 @@
                     <td><strong>${escapeHtml(item.fullName)}</strong></td>
                     <td>${getRoleTitleFa(item.role)}</td>
                     <td>${escapeHtml(item.studentClass)}</td>
-                    <td>${escapeHtml(item.
+                    <td>${escapeHtml(item.roomTitle || "—")}</td>
+                    <td>${escapeHtml(item.loginTime)}</td>
+                    <td>${escapeHtml(item.logoutTime || "—")}</td>
+                    <td class="${item.status === "خارج شده" ? "status-left" : "status-online"}">${escapeHtml(item.status)}</td>
+                </tr>
+            `).join("");
+        }
+
+        function exportAttendanceCSV() {
+            const logs = getAttendanceLogs();
+            const header = ["نام و نام خانوادگی", "نقش", "کلاس", "کلاس آنلاین", "زمان ورود", "زمان خروج", "وضعیت"];
+            const rows = logs.map(l => [
+                l.fullName,
+                getRoleTitleFa(l.role),
+                l.studentClass,
+                l.roomTitle || "",
+                l.loginTime,
+                l.logoutTime || "",
+                l.status
+            ]);
+            const csv = "\uFEFF" + [header, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `hozoor-ghiyab-hashtom-${Date.now()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        /* ================= محیط داخل کلاس آنلاین ================= */
+        function getRoomStateKey(roomId) {
+            return `hesami_room_state_rtdb_${roomId}`;
+        }
+
+        function getRoomState(roomId) {
+            try {
+                const raw = localStorage.getItem(getRoomStateKey(roomId));
+                if (raw) {
+                    return normalizeRoomState(JSON.parse(raw));
+                }
+            } catch (e) {}
+            return { participants: {}, hands: {}, chat: [] };
+        }
+
+        async function saveRoomState(roomId, state, options = {}) {
+            const normalized = normalizeRoomState(state);
+            localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(normalized));
+
+            let finalState = normalized;
+            if (options.mergeRemote !== false) {
+                const remote = await dbGet(`roomStates/${roomId}`);
+                if (remote && typeof remote === "object") {
+                    const rNorm = normalizeRoomState(remote);
+                    const mergedParticipants = { ...rNorm.participants, ...normalized.participants };
+                    if (options.removeUserId) {
+                        delete mergedParticipants[options.removeUserId];
+                    }
+                    const mergedHands = { ...rNorm.hands, ...normalized.hands };
+                    if (options.removeUserId) {
+                        delete mergedHands[options.removeUserId];
+                    }
+                    const mergedChat = normalized.chat.length >= rNorm.chat.length ? normalized.chat : rNorm.chat;
+                    finalState = {
+                        participants: mergedParticipants,
+                        hands: mergedHands,
+                        chat: mergedChat
+                    };
+                    localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(finalState));
+                }
+            }
+
+            await dbPut(`roomStates/${roomId}`, finalState);
+            if (roomBroadcastChannel) {
+                try {
+                    roomBroadcastChannel.postMessage({ type: "roomStateUpdate", roomId, state: finalState });
+                } catch (e) {}
+            }
+            return finalState;
+        }
+
+        function pruneInactiveParticipants(state) {
+            const norm = normalizeRoomState(state);
+            const now = Date.now();
+            Object.keys(norm.participants).forEach(uid => {
+                if (now - (norm.participants[uid].lastSeen || 0) > 90000) {
+                    delete norm.participants[uid];
+                    delete norm.hands[uid];
+                }
+            });
+            return norm;
+        }
+
+        async function enterRoom(roomId) {
+            const room = getRooms().find(r => r.id === roomId);
+            if (!room) return;
+
+            const remoteState = await dbGet(`roomStates/${roomId}`);
+            if (remoteState && typeof remoteState === "object") {
+                localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(normalizeRoomState(remoteState)));
+            }
+
+            let state = pruneInactiveParticipants(getRoomState(roomId));
+            const activeCount = Object.keys(state.participants).length;
+            if (activeCount >= MAX_ROOM_CAPACITY && !state.participants[currentUser.id]) {
+                alert("ظرفیت این کلاس (۸۰ نفر) تکمیل شده است.");
+                return;
+            }
+
+            currentRoomId = roomId;
+            micEnabled = false;
+            handRaised = false;
+            shareActive = false;
+            audioBridgeActive = true;
+            boardOpen = false;
+            lastRenderedBoardHash = "";
+            lastKnownBroadcasterId = "";
+            offeredPeers.clear();
+            processedSignalIds.clear();
+
+            if (roomBroadcastChannel) {
+                try { roomBroadcastChannel.close(); } catch (e) {}
+            }
+            if (typeof BroadcastChannel !== "undefined") {
+                roomBroadcastChannel = new BroadcastChannel(`hesami_room_bus_${roomId}`);
+                roomBroadcastChannel.onmessage = (ev) => {
+                    if (!ev.data || ev.data.roomId !== currentRoomId) return;
+                    if (ev.data.type === "roomStateUpdate") {
+                        localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(normalizeRoomState(ev.data.state)));
+                        renderRoomParticipants();
+                        renderRaiseHandQueue();
+                        renderChatMessages();
+                        renderAudioBridgeStatus();
+                        ensureAudioLinksWithPeers(false);
+                    } else if (ev.data.type === "rtcSignal") {
+                        handleIncomingRTCSignal(ev.data.signal);
+                    } else if (ev.data.type === "shareMeta") {
+                        handleRemoteShareMeta(ev.data.meta);
+                    }
+                };
+            }
+
+            initPeerClient();
+
+            state.participants[currentUser.id] = {
+                id: currentUser.id,
+                fullName: currentUser.fullName,
+                role: currentUser.role,
+                studentClass: currentUser.studentClass,
+                mic: false,
+                speaking: false,
+                handRaised: false,
+                lastSeen: Date.now()
+            };
+            await saveRoomState(roomId, state);
+
+            const logs = getAttendanceLogs();
+            const logItem = logs.find(l => l.logId === currentLogId);
+            if (logItem) {
+                logItem.roomTitle = room.title;
+                logItem.status = `در کلاس: ${room.title}`;
+                saveAttendanceLogs(logs);
+            }
+
+            document.getElementById("dashboard-view").classList.add("hidden");
+            document.getElementById("room-view").classList.remove("hidden");
+
+            document.getElementById("active-room-title").textContent = room.title;
+            document.getElementById("active-room-target").textContent = formatTargetClassLabel(room.targetClass);
+
+            const shareBtn = document.getElementById("share-btn");
+            if (currentUser.role === "teacher" || currentUser.role === "owner") {
+                shareBtn.classList.remove("hidden");
+            } else {
+                shareBtn.classList.add("hidden");
+            }
+
+            const bbTeacherControls = document.getElementById("blackboard-teacher-controls");
+            const bbTextControls = document.getElementById("blackboard-text-controls");
+            if (currentUser.role === "teacher" || currentUser.role === "owner") {
+                bbTeacherControls.classList.remove("hidden");
+                bbTextControls.classList.remove("hidden");
+            } else {
+                bbTeacherControls.classList.add("hidden");
+                bbTextControls.classList.add("hidden");
+            }
+
+            document.getElementById("blackboard-box").classList.add("hidden");
+            document.getElementById("blackboard-toggle-btn").classList.remove("active-blue");
+            document.getElementById("audio-bridge-box").classList.remove("hidden");
+            document.getElementById("screenshare-box").classList.add("hidden");
+            updateControlButtonsUI();
+            renderRoomParticipants();
+            renderRaiseHandQueue();
+            renderChatMessages();
+            renderAudioBridgeStatus();
+            initBlackboardCanvas();
+
+            await ensureAudioLinksWithPeers(true);
+            await pollWebRTCSignals();
+
+            heartbeatTimer = setInterval(sendParticipantHeartbeat, 4000);
+        }
+
+        async function sendParticipantHeartbeat() {
+            if (!currentRoomId || !currentUser) return;
+            let state = pruneInactiveParticipants(getRoomState(currentRoomId));
+            state.participants[currentUser.id] = {
+                id: currentUser.id,
+                fullName: currentUser.fullName,
+                role: currentUser.role,
+                studentClass: currentUser.studentClass,
+                mic: micEnabled,
+                speaking: isCurrentlySpeaking,
+                handRaised: handRaised,
+                lastSeen: Date.now()
+            };
+            await saveRoomState(currentRoomId, state);
+            renderRoomParticipants();
+            renderRaiseHandQueue();
+            renderAudioBridgeStatus();
+        }
+
+        /* ================= پخش زنده صوت مستقیم WebRTC ================= */
+        async function sendRTCSignal(signal) {
+            if (!currentRoomId || !currentUser) return;
+            const payload = {
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                from: currentUser.id,
+                fromName: currentUser.fullName,
+                createdAt: Date.now(),
+                ...signal
+            };
+            processedSignalIds.add(payload.id);
+
+            if (roomBroadcastChannel) {
+                try {
+                    roomBroadcastChannel.postMessage({ type: "rtcSignal", roomId: currentRoomId, signal: payload });
+                } catch (e) {}
+            }
+
+            const existing = await dbGet(`audioSignals/${currentRoomId}`);
+            const list = Array.isArray(existing) ? existing.filter(s => Date.now() - (s.createdAt || 0) < 45000) : [];
+            list.push(payload);
+            await dbPut(`audioSignals/${currentRoomId}`, list.slice(-80));
+        }
+
+        async function pollWebRTCSignals() {
+            if (!currentRoomId || !currentUser) return;
+            const list = await dbGet(`audioSignals/${currentRoomId}`);
+            if (!Array.isArray(list)) return;
+            for (const sig of list) {
+                if (!sig || !sig.id || processedSignalIds.has(sig.id)) continue;
+                processedSignalIds.add(sig.id);
+                await handleIncomingRTCSignal(sig);
+            }
+        }
+
+        function ensurePeerConnection(remoteUserId) {
+            if (peerConnections[remoteUserId]) {
+                const existingPc = peerConnections[remoteUserId];
+                if (localStream) {
+                    localStream.getAudioTracks().forEach(track => {
+                        const alreadyAdded = existingPc.getSenders().some(s => s.track && s.track.kind === "audio");
+                        if (!alreadyAdded) existingPc.addTrack(track, localStream);
+                    });
+                }
+                return existingPc;
+            }
+            const pc = new RTCPeerConnection(RTC_CONFIG);
+            peerConnections[remoteUserId] = pc;
+
+            pc.addTransceiver("audio", { direction: localStream ? "sendrecv" : "recvonly" });
+
+            if (localStream) {
+                localStream.getAudioTracks().forEach(track => {
+                    const alreadyAdded = pc.getSenders().some(s => s.track && s.track.kind === "audio");
+                    if (!alreadyAdded) pc.addTrack(track, localStream);
+                });
+            }
+
+            pc.onicecandidate = (event) => {
+                if (event.candidate) {
+                    sendRTCSignal({
+                        kind: "ice",
+                        to: remoteUserId,
+                        candidate: event.candidate
+                    });
+                }
+            };
+
+            pc.onconnectionstatechange = () => {
+                const stateTextEl = document.getElementById("webrtc-audio-state");
+                if (stateTextEl && (pc.connectionState === "failed" || pc.connectionState === "disconnected")) {
+                    stateTextEl.textContent = "اتصال صوتی بین دو دستگاه قطع یا مسدود شد؛ دکمه «اتصال مجدد صدا» را بزنید.";
+                }
+            };
+
+            pc.ontrack = (event) => {
+                const container = document.getElementById("remote-audio-streams");
+                if (!container) return;
+                let audioEl = document.getElementById(`remote_audio_${remoteUserId}`);
+                if (!audioEl) {
+                    audioEl = document.createElement("audio");
+                    audioEl.id = `remote_audio_${remoteUserId}`;
+                    audioEl.autoplay = true;
+                    audioEl.playsInline = true;
+                    audioEl.controls = true;
+                    audioEl.style.width = "100%";
+                    audioEl.style.marginTop = "8px";
+                    container.appendChild(audioEl);
+                }
+                const stream = (event.streams && event.streams[0]) || new MediaStream([event.track]);
+                audioEl.srcObject = stream;
+                audioEl.play().catch(() => {
+                    const stateTextEl = document.getElementById("webrtc-audio-state");
+                    if (stateTextEl) stateTextEl.textContent = "مرورگر پخش خودکار را متوقف کرد؛ روی نوار صوتی زیر Play را بزنید.";
+                });
+                const statusEl = document.getElementById("audio-stream-status");
+                if (statusEl) statusEl.textContent = "🔊 صدای زنده در حال پخش است";
+            };
+
+            return pc;
+        }
+
+        async function ensureAudioLinksWithPeers(forceAll = false) {
+            if (!currentRoomId || !currentUser) return;
+            const state = getRoomState(currentRoomId);
+            const peerIds = Object.keys(state.participants || {}).filter(id => id !== currentUser.id);
+            for (const peerId of peerIds) {
+                if (!forceAll && offeredPeers.has(peerId)) continue;
+                offeredPeers.add(peerId);
+                const pc = ensurePeerConnection(peerId);
+                const offer = await pc.createOffer({ offerToReceiveAudio: true });
+                await pc.setLocalDescription(offer);
+                await sendRTCSignal({
+                    kind: "offer",
+                    to: peerId,
+                    sdp: offer
+                });
+            }
+        }
+
+        async function reconnectAudioBetweenDevices() {
+            cleanupWebRTCConnections();
+            await syncFromCloud();
+            await ensureAudioLinksWithPeers(true);
+            await pollWebRTCSignals();
+            renderAudioBridgeStatus();
+        }
+
+        async function handleIncomingRTCSignal(sig) {
+            if (!sig || !currentUser || sig.from === currentUser.id) return;
+            if (sig.to && sig.to !== currentUser.id) return;
+
+            if (sig.kind === "offer" && sig.sdp) {
+                const pc = ensurePeerConnection(sig.from);
+                await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+                if (localStream) {
+                    localStream.getAudioTracks().forEach(track => {
+                        const alreadyAdded = pc.getSenders().some(s => s.track && s.track.kind === "audio");
+                        if (!alreadyAdded) pc.addTrack(track, localStream);
+                    });
+                }
+                const answer = await pc.createAnswer({ offerToReceiveAudio: true });
+                await pc.setLocalDescription(answer);
+                await sendRTCSignal({
+                    kind: "answer",
+                    to: sig.from,
+                    sdp: answer
+                });
+            } else if (sig.kind === "answer" && sig.sdp) {
+                const pc = peerConnections[sig.from];
+                if (pc) {
+                    await pc.setRemoteDescription(new RTCSessionDescription(sig.sdp));
+                }
+            } else if (sig.kind === "ice" && sig.candidate) {
+                const pc = ensurePeerConnection(sig.from);
+                try {
+                    await pc.addIceCandidate(new RTCIceCandidate(sig.candidate));
+                } catch (e) {}
+            }
+        }
+
+        function cleanupWebRTCConnections() {
+            offeredPeers.clear();
+            Object.keys(peerConnections).forEach(uid => {
+                try { peerConnections[uid].close(); } catch (e) {}
+                delete peerConnections[uid];
+            });
+            const container = document.getElementById("remote-audio-streams");
+            if (container) container.innerHTML = "";
+        }
+
+        function openAudioBridge() {
+            if (!currentRoomId || !currentUser) return;
+            audioBridgeActive = true;
+            document.getElementById("audio-bridge-box").classList.remove("hidden");
+
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) {
+                    if (!audioCtx) audioCtx = new Ctx();
+                    if (audioCtx.state === "suspended") audioCtx.resume();
+                }
+                document.querySelectorAll("#remote-audio-streams audio").forEach(a => {
+                    a.play().catch(() => {});
+                });
+            } catch (e) {}
+
+            const statusEl = document.getElementById("audio-stream-status");
+            if (statusEl) statusEl.textContent = "🔊 بلندگو و پخش زنده فعال است";
+            renderAudioBridgeStatus();
+            ensureAudioLinksWithPeers(true);
+        }
+
+        function closeAudioBridge() {
+            audioBridgeActive = false;
+            document.getElementById("audio-bridge-box").classList.add("hidden");
+        }
+
+        function renderAudioBridgeStatus() {
+            if (!currentRoomId) return;
+            const state = getRoomState(currentRoomId);
+            const list = Object.values(state.participants || {});
+            const peersEl = document.getElementById("webrtc-peers-list");
+            const stateTextEl = document.getElementById("webrtc-audio-state");
+            if (!peersEl || !stateTextEl) return;
+
+            stateTextEl.textContent = micEnabled
+                ? "میکروفون شما باز است و بلندگو نیز فعال است (بدون نیاز به باز بودن میکروفون شنونده، صدا شنیده می‌شود)."
+                : "بلندگو فعال است و حتی با میکروفون بسته صدای اعضای کلاس را می‌شنوید؛ در صورت عدم اتصال بین دو دستگاه «اتصال مجدد صدا» را بزنید.";
+
+            peersEl.innerHTML = list.map(p => `
+                <span class="audio-peer-chip">
+                    ${p.mic ? "🎙️" : "🔇"} ${escapeHtml(p.fullName)} (${escapeHtml(p.studentClass)})
+                </span>
+            `).join("");
+        }
+
+        /* ================= میکروفون و تشخیص صحبت ================= */
+        async function toggleMic() {
+            if (!micEnabled) {
+                try {
+                    localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    micEnabled = true;
+                    startVoiceActivityDetection(localStream);
+                    if (!audioBridgeActive) {
+                        openAudioBridge();
+                    } else {
+                        await ensureAudioLinksWithPeers(true);
+                    }
+                } catch (err) {
+                    alert("دسترسی به میکروفون داده نشد یا مرورگر اجازه نداد.");
+                    return;
+                }
+            } else {
+                micEnabled = false;
+                stopVoiceActivityDetection();
+                cleanupWebRTCConnections();
+                await ensureAudioLinksWithPeers(true);
+            }
+
+            updateControlButtonsUI();
+            await sendParticipantHeartbeat();
+        }
+
+        function startVoiceActivityDetection(stream) {
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!audioCtx) audioCtx = new Ctx();
+                if (audioCtx.state === "suspended") audioCtx.resume();
+                const source = audioCtx.createMediaStreamSource(stream);
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                speakingCheckTimer = setInterval(() => {
+                    if (!analyser || !micEnabled) return;
+                    analyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                    const avg = sum / dataArray.length;
+                    const speakingNow = avg > 18;
+                    if (speakingNow !== isCurrentlySpeaking) {
+                        isCurrentlySpeaking = speakingNow;
+                        sendParticipantHeartbeat();
+                    }
+                }, 400);
+            } catch (e) {}
+        }
+
+        function stopVoiceActivityDetection() {
+            if (speakingCheckTimer) {
+                clearInterval(speakingCheckTimer);
+                speakingCheckTimer = null;
+            }
+            if (localStream) {
+                localStream.getTracks().forEach(t => t.stop());
+                localStream = null;
+            }
+            isCurrentlySpeaking = false;
+        }
+
+        /* ================= اشتراک‌گذاری صفحه نمایش با PeerJS ================= */
+        function getPeerIdForUser(roomId, userId) {
+            const cleanRoom = String(roomId || "").replace(/[^a-zA-Z0-9]/g, "");
+            const cleanUser = String(userId || "").replace(/[^a-zA-Z0-9]/g, "");
+            return `hesami8_${cleanRoom}_${cleanUser}`;
+        }
+
+        function initPeerClient() {
+            if (typeof Peer === "undefined" || !currentRoomId || !currentUser) return;
+            destroyPeerClient();
+            const myPeerId = getPeerIdForUser(currentRoomId, currentUser.id);
+            peerInstance = new Peer(myPeerId);
+
+            peerInstance.on("call", (call) => {
+                if (shareActive && displayStream) {
+                    call.answer(displayStream);
+                    activeScreenCalls.push(call);
+                }
+            });
+        }
+
+        function destroyPeerClient() {
+            activeScreenCalls.forEach(c => {
+                try { c.close(); } catch (e) {}
+            });
+            activeScreenCalls = [];
+            if (peerInstance) {
+                try { peerInstance.destroy(); } catch (e) {}
+                peerInstance = null;
+            }
+        }
+
+        async function publishShareMeta(active) {
+            if (!currentRoomId || !currentUser) return;
+            const meta = active
+                ? {
+                    active: true,
+                    presenterId: currentUser.id,
+                    presenterPeerId: getPeerIdForUser(currentRoomId, currentUser.id),
+                    presenterName: currentUser.fullName,
+                    updatedAt: Date.now()
+                }
+                : { active: false, updatedAt: Date.now() };
+
+            if (roomBroadcastChannel) {
+                try {
+                    roomBroadcastChannel.postMessage({ type: "shareMeta", roomId: currentRoomId, meta });
+                } catch (e) {}
+            }
+            await dbPut(`screenShare/${currentRoomId}`, meta);
+        }
+
+        async function handleRemoteShareMeta(meta) {
+            if (!currentRoomId || !currentUser || shareActive) return;
+            const box = document.getElementById("screenshare-box");
+            const videoEl = document.getElementById("screen-share-video");
+            const infoEl = document.getElementById("share-peer-info");
+            const labelEl = document.getElementById("share-status-label");
+
+            if (!meta || !meta.active || (Date.now() - (meta.updatedAt || 0) > 45000)) {
+                lastKnownBroadcasterId = "";
+                if (!shareActive) {
+                    box.classList.add("hidden");
+                    if (videoEl) videoEl.srcObject = null;
+                }
+                return;
+            }
+
+            box.classList.remove("hidden");
+            if (labelEl) labelEl.textContent = `🖥️ اشتراک صفحه توسط ${meta.presenterName || "معلم"}`;
+
+            if (peerInstance && meta.presenterPeerId && meta.presenterPeerId !== lastKnownBroadcasterId) {
+                lastKnownBroadcasterId = meta.presenterPeerId;
+                if (infoEl) infoEl.textContent = "در حال دریافت تصویر صفحه نمایش...";
+                try {
+                    const dummyStream = new MediaStream();
+                    const call = peerInstance.call(meta.presenterPeerId, dummyStream);
+                    if (call) {
+                        call.on("stream", (remoteStream) => {
+                            if (videoEl) {
+                                videoEl.srcObject = remoteStream;
+                                videoEl.play().catch(() => {});
+                            }
+                            if (infoEl) infoEl.textContent = `پخش زنده صفحه نمایش ${meta.presenterName || ""}`;
+                        });
+                    }
+                } catch (e) {}
+            }
+        }
+
+        async function toggleScreenShare() {
+            if (currentUser.role !== "teacher" && currentUser.role !== "owner") return;
+            if (shareActive) {
+                stopScreenShare();
+                return;
+            }
+
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+                    alert("مرورگر شما از اشتراک‌گذاری صفحه نمایش پشتیبانی نمی‌کند.");
+                    return;
+                }
+                displayStream = await navigator.mediaDevices.getDisplayMedia({
+                    video: { frameRate: 24 },
+                    audio: true
+                });
+
+                shareActive = true;
+                const box = document.getElementById("screenshare-box");
+                const videoEl = document.getElementById("screen-share-video");
+                const infoEl = document.getElementById("share-peer-info");
+                const labelEl = document.getElementById("share-status-label");
+
+                box.classList.remove("hidden");
+                if (labelEl) labelEl.textContent = "🖥️ شما در حال اشتراک‌گذاری صفحه نمایش هستید (PeerJS)";
+                if (infoEl) infoEl.textContent = "تصویر صفحه شما برای اعضای کلاس آماده ارسال است.";
+                if (videoEl) {
+                    videoEl.srcObject = displayStream;
+                    videoEl.play().catch(() => {});
+                }
+
+                const videoTrack = displayStream.getVideoTracks()[0];
+                if (videoTrack) {
+                    videoTrack.onended = () => stopScreenShare();
+                }
+
+                await publishShareMeta(true);
+
+                if (peerInstance) {
+                    const state = getRoomState(currentRoomId);
+                    const peerIds = Object.keys(state.participants || {}).filter(id => id !== currentUser.id);
+                    for (const uid of peerIds) {
+                        const targetPeerId = getPeerIdForUser(currentRoomId, uid);
+                        const call = peerInstance.call(targetPeerId, displayStream);
+                        if (call) activeScreenCalls.push(call);
+                    }
+                }
+            } catch (err) {
+                shareActive = false;
+            }
+            updateControlButtonsUI();
+        }
+
+        function stopScreenShare() {
+            shareActive = false;
+            lastKnownBroadcasterId = "";
+            if (displayStream) {
+                displayStream.getTracks().forEach(t => t.stop());
+                displayStream = null;
+            }
+            activeScreenCalls.forEach(c => {
+                try { c.close(); } catch (e) {}
+            });
+            activeScreenCalls = [];
+
+            const videoEl = document.getElementById("screen-share-video");
+            if (videoEl) videoEl.srcObject = null;
+            document.getElementById("screenshare-box").classList.add("hidden");
+            publishShareMeta(false);
+            updateControlButtonsUI();
+        }
+
+        /* ================= تخته سیاه زنده و اشکال هندسی ================= */
+        function toggleBlackboardPanel() {
+            boardOpen = !boardOpen;
+            const box = document.getElementById("blackboard-box");
+            const btn = document.getElementById("blackboard-toggle-btn");
+            if (boardOpen) {
+                box.classList.remove("hidden");
+                btn.classList.add("active-blue");
+                initBlackboardCanvas();
+                syncBlackboardFromCloud(true);
+            } else {
+                box.classList.add("hidden");
+                btn.classList.remove("active-blue");
+            }
+        }
+
+        function setBoardTool(tool) {
+            boardTool = tool;
+            const tools = ["pen", "line", "rect", "circle", "triangle", "eraser"];
+            tools.forEach(t => {
+                const el = document.getElementById(`bb-tool-${t}`);
+                if (el) el.classList.toggle("active", t === tool);
+            });
+        }
+
+        function setBoardColor(color, dotEl) {
+            boardColor = color;
+            if (boardTool === "eraser") {
+                setBoardTool("pen");
+            }
+            document.querySelectorAll(".bb-color-dot").forEach(d => d.classList.remove("active"));
+            if (dotEl) dotEl.classList.add("active");
+        }
+
+        function drawGeometricShape(ctx, shape, x1, y1, x2, y2, color) {
+            ctx.save();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.beginPath();
+
+            if (shape === "line") {
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+            } else if (shape === "rect") {
+                ctx.rect(x1, y1, x2 - x1, y2 - y1);
+            } else if (shape === "circle") {
+                const rx = Math.abs(x2 - x1) / 2;
+                const ry = Math.abs(y2 - y1) / 2;
+                const cx = (x1 + x2) / 2;
+                const cy = (y1 + y2) / 2;
+                ctx.ellipse(cx, cy, Math.max(rx, 2), Math.max(ry, 2), 0, 0, Math.PI * 2);
+            } else if (shape === "triangle") {
+                const topX = (x1 + x2) / 2;
+                ctx.moveTo(topX, y1);
+                ctx.lineTo(x1, y2);
+                ctx.lineTo(x2, y2);
+                ctx.closePath();
+            }
+
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function initBlackboardCanvas() {
+            const canvas = document.getElementById("blackboard-canvas");
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const targetW = Math.min(Math.max(Math.floor(rect.width || 720), 320), 900);
+            const targetH = 320;
+            if (canvas.width !== targetW || canvas.height !== targetH) {
+                canvas.width = targetW;
+                canvas.height = targetH;
+            }
+
+            if (canvas.dataset.bound === "1") return;
+            canvas.dataset.bound = "1";
+
+            const canWrite = () => currentUser && (currentUser.role === "teacher" || currentUser.role === "owner");
+            const isShapeTool = () => ["line", "rect", "circle", "triangle"].includes(boardTool);
+
+            const getPos = (e) => {
+                const r = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: (clientX - r.left) * (canvas.width / r.width),
+                    y: (clientY - r.top) * (canvas.height / r.height)
+                };
+            };
+
+            const startDraw = (e) => {
+                if (!canWrite()) return;
+                e.preventDefault();
+                isDrawingBoard = true;
+                const pos = getPos(e);
+                startShapeX = pos.x;
+                startShapeY = pos.y;
+                lastBoardX = pos.x;
+                lastBoardY = pos.y;
+
+                if (isShapeTool()) {
+                    const ctx = canvas.getContext("2d");
+                    boardSnapshotBeforeShape = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                } else {
+                    boardSnapshotBeforeShape = null;
+                }
+            };
+
+            const moveDraw = (e) => {
+                if (!isDrawingBoard || !canWrite()) return;
+                e.preventDefault();
+                const pos = getPos(e);
+                const ctx = canvas.getContext("2d");
+
+                if (isShapeTool() && boardSnapshotBeforeShape) {
+                    ctx.putImageData(boardSnapshotBeforeShape, 0, 0);
+                    drawGeometricShape(ctx, boardTool, startShapeX, startShapeY, pos.x, pos.y, boardColor);
+                    return;
+                }
+
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+                if (boardTool === "eraser") {
+                    ctx.globalCompositeOperation = "destination-out";
+                    ctx.lineWidth = 22;
+                } else {
+                    ctx.globalCompositeOperation = "source-over";
+                    ctx.strokeStyle = boardColor;
+                    ctx.lineWidth = 3.5;
+                }
+                ctx.beginPath();
+                ctx.moveTo(lastBoardX, lastBoardY);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+                ctx.globalCompositeOperation = "source-over";
+                lastBoardX = pos.x;
+                lastBoardY = pos.y;
+            };
+
+            const endDraw = () => {
+                if (!isDrawingBoard) return;
+                isDrawingBoard = false;
+                boardSnapshotBeforeShape = null;
+                pushBlackboardToCloud();
+            };
+
+            canvas.addEventListener("mousedown", startDraw);
+            canvas.addEventListener("mousemove", moveDraw);
+            window.addEventListener("mouseup", endDraw);
+            canvas.addEventListener("touchstart", startDraw, { passive: false });
+            canvas.addEventListener("touchmove", moveDraw, { passive: false });
+            window.addEventListener("touchend", endDraw);
+        }
+
+        function writeTextOnBlackboard() {
+            if (!currentUser || (currentUser.role !== "teacher" && currentUser.role !== "owner")) return;
+            const input = document.getElementById("bb-text-input");
+            const text = input.value.trim();
+            if (!text) return;
+
+            initBlackboardCanvas();
+            const canvas = document.getElementById("blackboard-canvas");
+            const ctx = canvas.getContext("2d");
+            ctx.globalCompositeOperation = "source-over";
+            ctx.fillStyle = boardColor;
+            ctx.font = "bold 20px Vazirmatn, sans-serif";
+            ctx.textAlign = "right";
+            ctx.fillText(text, canvas.width - 24, boardTextLineY);
+
+            boardTextLineY += 34;
+            if (boardTextLineY > canvas.height - 20) {
+                boardTextLineY = 44;
+            }
+
+            input.value = "";
+            pushBlackboardToCloud();
+        }
+
+        function clearBlackboard() {
+            if (!currentUser || (currentUser.role !== "teacher" && currentUser.role !== "owner")) return;
+            const canvas = document.getElementById("blackboard-canvas");
+            const ctx = canvas.getContext("2d");
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            boardTextLineY = 44;
+            pushBlackboardToCloud();
+        }
+
+        function pushBlackboardToCloud() {
+            if (!currentRoomId) return;
+            const canvas = document.getElementById("blackboard-canvas");
+            const dataUrl = canvas.toDataURL("image/png");
+            lastRenderedBoardHash = dataUrl;
+            dbPut(`boards/${currentRoomId}`, {
+                image: dataUrl,
+                updatedAt: Date.now()
+            });
+        }
+
+        async function syncBlackboardFromCloud(forceDraw = false) {
+            if (!currentRoomId || !boardOpen || isDrawingBoard) return;
+            const boardData = await dbGet(`boards/${currentRoomId}`);
+            if (!boardData || !boardData.image) return;
+            if (!forceDraw && boardData.image === lastRenderedBoardHash) return;
+            lastRenderedBoardHash = boardData.image;
+
+            const canvas = document.getElementById("blackboard-canvas");
+            const ctx = canvas.getContext("2d");
+            const img = new Image();
+            img.onload = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            };
+            img.src = boardData.image;
+        }
+
+        /* ================= صف اجازه گرفتن ================= */
+        async function toggleRaiseHand() {
+            handRaised = !handRaised;
+            let state = getRoomState(currentRoomId);
+
+            if (handRaised) {
+                state.hands[currentUser.id] = {
+                    userId: currentUser.id,
+                    fullName: currentUser.fullName,
+                    role: currentUser.role,
+                    studentClass: currentUser.studentClass,
+                    time: formatShamsiNow()
+                };
+            } else {
+                delete state.hands[currentUser.id];
+            }
+
+            if (state.participants[currentUser.id]) {
+                state.participants[currentUser.id].handRaised = handRaised;
+            }
+
+            await saveRoomState(currentRoomId, state);
+            updateControlButtonsUI();
+            renderRoomParticipants();
+            renderRaiseHandQueue();
+        }
+
+        async function handleHandQueueAction(targetUserId, action) {
+            if (currentUser.role !== "teacher" && currentUser.role !== "owner") return;
+            let state = getRoomState(currentRoomId);
+            const person = state.hands[targetUserId];
+
+            if (action === "allow" && person) {
+                state.chat.push({
+                    sender: "سیستم کلاس",
+                    text: `✅ اجازه صحبت به ${person.fullName} داده شد.`,
+                    time: formatShamsiNow()
+                });
+            }
+
+            delete state.hands[targetUserId];
+            if (state.participants[targetUserId]) {
+                state.participants[targetUserId].handRaised = false;
+            }
+
+            await saveRoomState(currentRoomId, state);
+            renderRoomParticipants();
+            renderRaiseHandQueue();
+            renderChatMessages();
+        }
+
+        function renderRaiseHandQueue() {
+            if (!currentRoomId) return;
+            const state = getRoomState(currentRoomId);
+            const hands = Object.values(state.hands || {});
+            document.getElementById("queue-count").textContent = `${hands.length} نفر`;
+
+            const listEl = document.getElementById("raise-hand-list");
+            if (hands.length === 0) {
+                listEl.innerHTML = `<div style="font-size: 0.8rem; color: var(--muted);">فعلاً کسی دست خود را بالا نبرده است.</div>`;
+                return;
+            }
+
+            const canManage = currentUser.role === "teacher" || currentUser.role === "owner";
+            listEl.innerHTML = hands.map(h => `
+                <div class="queue-item">
+                    <div>
+                        <strong>✋ ${escapeHtml(h.fullName)}</strong>
+                        <div style="font-size: 0.74rem; color: var(--muted);">${getRoleTitleFa(h.role)} • ${escapeHtml(h.studentClass)}</div>
+                    </div>
+                    ${canManage ? `
+                        <div class="queue-actions">
+                            <button type="button" class="mini-btn mini-allow" onclick="handleHandQueueAction('${h.userId}', 'allow')">اجازه</button>
+                            <button type="button" class="mini-btn mini-dismiss" onclick="handleHandQueueAction('${h.userId}', 'dismiss')">بستن</button>
+                        </div>
+                    ` : ""}
+                </div>
+            `).join("");
+        }
+
+        /* ================= رندر کادرهای مربعی شرکت‌کنندگان ================= */
+        function renderRoomParticipants() {
+            if (!currentRoomId) return;
+            const state = pruneInactiveParticipants(getRoomState(currentRoomId));
+            const participants = Object.values(state.participants || {});
+
+            document.getElementById("active-room-capacity").textContent =
+                `ظرفیت: ${participants.length} / ${MAX_ROOM_CAPACITY} نفر`;
+
+            const grid = document.getElementById("participants-grid");
+            grid.innerHTML = participants.map(p => {
+                const roleBadgeClass =
+                    p.role === "owner" ? "badge-owner" :
+                    p.role === "teacher" ? "badge-teacher" : "badge-student";
+
+                const tileClasses = [
+                    "participant-tile",
+                    p.speaking ? "speaking" : "",
+                    p.handRaised ? "hand-raised" : ""
+                ].filter(Boolean).join(" ");
+
+                return `
+                    <div class="${tileClasses}">
+                        <span class="tile-top-badge ${roleBadgeClass}">${getRoleTitleFa(p.role)}</span>
+                        ${p.handRaised ? `<span class="tile-hand-icon">✋ اجازه</span>` : ""}
+                        <div class="initials-circle" style="background: ${getAvatarGradient(p.fullName)};">
+                            ${escapeHtml(getInitials(p.fullName))}
+                        </div>
+                        <div class="tile-fullname">${escapeHtml(p.fullName)}</div>
+                        <div class="tile-sub">کلاس ${escapeHtml(p.studentClass)} • ${p.mic ? "🎙️ باز" : "🔇 بسته"}</div>
+                        ${p.speaking ? `<div class="speaking-wave">● در حال صحبت...</div>` : ""}
+                    </div>
+                `;
+            }).join("");
+        }
+
+        /* ================= گفت‌وگوی کلاس ================= */
+        async function sendChatMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById("chat-input");
+            const text = input.value.trim();
+            if (!text || !currentRoomId) return;
+
+            const state = getRoomState(currentRoomId);
+            state.chat.push({
+                sender: `${currentUser.fullName} (${getRoleTitleFa(currentUser.role)})`,
+                text,
+                time: formatShamsiNow()
+            });
+            await saveRoomState(currentRoomId, state);
+            input.value = "";
+            renderChatMessages();
+        }
+
+        function renderChatMessages() {
+            if (!currentRoomId) return;
+            const state = getRoomState(currentRoomId);
+            const box = document.getElementById("chat-messages");
+            box.innerHTML = (state.chat || []).map(m => `
+                <div class="chat-msg">
+                    <div class="chat-msg-sender">${escapeHtml(m.sender)}</div>
+                    <div>${escapeHtml(m.text)}</div>
+                </div>
+            `).join("");
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function updateControlButtonsUI() {
+            const micBtn = document.getElementById("mic-btn");
+            micBtn.textContent = micEnabled ? "🎙️ میکروفون باز" : "🎙️ میکروفون بسته";
+            micBtn.classList.toggle("active-green", micEnabled);
+
+            const handBtn = document.getElementById("hand-btn");
+            handBtn.textContent = handRaised ? "✋ دست شما بالاست" : "✋ اجازه گرفتن";
+            handBtn.classList.toggle("active-amber", handRaised);
+
+            const shareBtn = document.getElementById("share-btn");
+            shareBtn.textContent = shareActive ? "🖥️ توقف اشتراک صفحه" : "🖥️ اشتراک‌گذاری صفحه نمایش";
+            shareBtn.classList.toggle("active-blue", shareActive);
+        }
+
+        async function leaveRoom() {
+            if (heartbeatTimer) {
+                clearInterval(heartbeatTimer);
+                heartbeatTimer = null;
+            }
+            stopVoiceActivityDetection();
+            cleanupWebRTCConnections();
+            closeAudioBridge();
+            stopScreenShare();
+            destroyPeerClient();
+
+            if (roomBroadcastChannel) {
+                try { roomBroadcastChannel.close(); } catch (e) {}
+                roomBroadcastChannel = null;
+            }
+
+            boardOpen = false;
+            document.getElementById("blackboard-box").classList.add("hidden");
+
+            const leavingRoomId = currentRoomId;
+            const leavingUserId = currentUser ? currentUser.id : null;
+            currentRoomId = null;
+
+            if (leavingRoomId && leavingUserId) {
+                const state = getRoomState(leavingRoomId);
+                delete state.participants[leavingUserId];
+                delete state.hands[leavingUserId];
+                await saveRoomState(leavingRoomId, state, { removeUserId: leavingUserId });
+            }
+
+            const logs = getAttendanceLogs();
+            const logItem = logs.find(l => l.logId === currentLogId);
+            if (logItem) {
+                logItem.status = "حاضر در سامانه";
+                saveAttendanceLogs(logs);
+            }
+
+            openDashboard();
+        }
+
+        async function logoutUser() {
+            if (currentRoomId) {
+                await leaveRoom();
+            }
+
+            if (currentLogId) {
+                const logs = getAttendanceLogs();
+                const logItem = logs.find(l => l.logId === currentLogId);
+                if (logItem) {
+                    logItem.logoutTime = formatShamsiNow();
+                    logItem.status = "خارج شده";
+                    saveAttendanceLogs(logs);
+                }
+            }
+
+            sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+            currentUser = null;
+            currentLogId = null;
+
+            document.getElementById("dashboard-view").classList.add("hidden");
+            document.getElementById("room-view").classList.add("hidden");
+            document.getElementById("auth-view").classList.remove("hidden");
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        syncPollingTimer = setInterval(syncFromCloud, 3000);
+
+        window.addEventListener("storage", (event) => {
+            if (event.key === STORAGE_KEYS.ROOMS && currentUser && !currentRoomId) {
+                renderRoomsList();
+            }
+            if (event.key === STORAGE_KEYS.LOGS && currentUser && currentUser.role === "owner") {
+                renderAttendancePanel();
+            }
+            if (currentRoomId && event.key === getRoomStateKey(currentRoomId)) {
+                renderRoomParticipants();
+                renderRaiseHandQueue();
+                renderChatMessages();
+                renderAudioBridgeStatus();
+            }
+        });
+
+        (async function restoreSession() {
+            await syncFromCloud();
+            try {
+                const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEYS.SESSION) || "null");
+                if (saved && saved.user) {
+                    currentUser = saved.user;
+                    currentLogId = saved.logId;
+                    openDashboard();
+                }
+            } catch (e) {}
+        })();
+    </script>
+</body>
+</html>
