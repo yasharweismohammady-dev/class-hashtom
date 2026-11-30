@@ -1095,9 +1095,9 @@
         const DB_BASE_URL = "https://hesami-hashtom-default-rtdb.firebaseio.com";
 
         const STORAGE_KEYS = {
-            ROOMS: "hesami_8th_rooms_rtdb_v2",
-            LOGS: "hesami_8th_attendance_logs_rtdb_v2",
-            SESSION: "hesami_8th_current_session_rtdb_v2"
+            ROOMS: "hesami_8th_rooms_rtdb_v3",
+            LOGS: "hesami_8th_attendance_logs_rtdb_v3",
+            SESSION: "hesami_8th_current_session_rtdb_v3"
         };
 
         const PASSWORDS = {
@@ -1131,7 +1131,7 @@
         let speakingCheckTimer = null;
         let isCurrentlySpeaking = false;
 
-        /* صدای مستقیم WebRTC و اشتراک صفحه با PeerJS */
+        /* صدای مستقیم WebRTC (هم برای ارسال صدا و هم برای شنیدن بدون نیاز به میکروفون روشن) */
         let peerConnections = {};
         let offeredPeers = new Set();
         let processedSignalIds = new Set();
@@ -1362,9 +1362,8 @@
                 renderRaiseHandQueue();
                 renderChatMessages();
                 renderAudioBridgeStatus();
-                if (micEnabled && localStream) {
-                    await initiateWebRTCCallsToPeers(false);
-                }
+                /* شنونده حتی با میکروفون خاموش هم برای هم‌کلاسی‌های جدید اتصال دریافت صدا می‌سازد */
+                await ensureAudioLinksWithPeers(false);
                 await pollWebRTCSignals();
                 await handleRemoteShareMeta(shareMeta);
                 if (boardOpen) {
@@ -1758,7 +1757,7 @@
             micEnabled = false;
             handRaised = false;
             shareActive = false;
-            audioBridgeActive = false;
+            audioBridgeActive = true;
             boardOpen = false;
             lastRenderedBoardHash = "";
             lastKnownBroadcasterId = "";
@@ -1778,6 +1777,7 @@
                         renderRaiseHandQueue();
                         renderChatMessages();
                         renderAudioBridgeStatus();
+                        ensureAudioLinksWithPeers(false);
                     } else if (ev.data.type === "rtcSignal") {
                         handleIncomingRTCSignal(ev.data.signal);
                     } else if (ev.data.type === "shareMeta") {
@@ -1833,7 +1833,7 @@
 
             document.getElementById("blackboard-box").classList.add("hidden");
             document.getElementById("blackboard-toggle-btn").classList.remove("active-blue");
-            document.getElementById("audio-bridge-box").classList.add("hidden");
+            document.getElementById("audio-bridge-box").classList.remove("hidden");
             document.getElementById("screenshare-box").classList.add("hidden");
             updateControlButtonsUI();
             renderRoomParticipants();
@@ -1841,6 +1841,10 @@
             renderChatMessages();
             renderAudioBridgeStatus();
             initBlackboardCanvas();
+
+            /* شنونده حتی بدون روشن کردن میکروفون هم ارتباط دریافت صدا را برقرار می‌کند */
+            await ensureAudioLinksWithPeers(true);
+            await pollWebRTCSignals();
 
             heartbeatTimer = setInterval(sendParticipantHeartbeat, 4000);
         }
@@ -1864,7 +1868,7 @@
             renderAudioBridgeStatus();
         }
 
-        /* ================= پخش زنده صوت مستقیم WebRTC ================= */
+        /* ================= پخش زنده صوت مستقیم WebRTC (بدون نیاز به میکروفون روشن برای شنیدن) ================= */
         async function sendRTCSignal(signal) {
             if (!currentRoomId || !currentUser) return;
             const payload = {
@@ -1901,14 +1905,25 @@
 
         function ensurePeerConnection(remoteUserId) {
             if (peerConnections[remoteUserId]) {
-                return peerConnections[remoteUserId];
+                const existingPc = peerConnections[remoteUserId];
+                if (localStream) {
+                    localStream.getAudioTracks().forEach(track => {
+                        const alreadyAdded = existingPc.getSenders().some(s => s.track && s.track.kind === "audio");
+                        if (!alreadyAdded) existingPc.addTrack(track, localStream);
+                    });
+                }
+                return existingPc;
             }
             const pc = new RTCPeerConnection(RTC_CONFIG);
             peerConnections[remoteUserId] = pc;
 
+            /* اضافه کردن transceiver دریافت صدا تا شنونده بدون میکروفون روشن هم صدا را دریافت کند */
+            pc.addTransceiver("audio", { direction: localStream ? "sendrecv" : "recvonly" });
+
             if (localStream) {
                 localStream.getAudioTracks().forEach(track => {
-                    pc.addTrack(track, localStream);
+                    const alreadyAdded = pc.getSenders().some(s => s.track && s.track.kind === "audio");
+                    if (!alreadyAdded) pc.addTrack(track, localStream);
                 });
             }
 
@@ -1933,7 +1948,8 @@
                     audioEl.playsInline = true;
                     container.appendChild(audioEl);
                 }
-                audioEl.srcObject = event.streams[0];
+                const stream = (event.streams && event.streams[0]) || new MediaStream([event.track]);
+                audioEl.srcObject = stream;
                 audioEl.play().catch(() => {});
                 const statusEl = document.getElementById("audio-stream-status");
                 if (statusEl) statusEl.textContent = "🔊 صدای زنده در حال پخش است";
@@ -1942,19 +1958,15 @@
             return pc;
         }
 
-        async function initiateWebRTCCallsToPeers(forceAll = true) {
-            if (!currentRoomId || !currentUser || !localStream) return;
+        async function ensureAudioLinksWithPeers(forceAll = false) {
+            if (!currentRoomId || !currentUser) return;
             const state = getRoomState(currentRoomId);
             const peerIds = Object.keys(state.participants || {}).filter(id => id !== currentUser.id);
             for (const peerId of peerIds) {
                 if (!forceAll && offeredPeers.has(peerId)) continue;
                 offeredPeers.add(peerId);
                 const pc = ensurePeerConnection(peerId);
-                localStream.getAudioTracks().forEach(track => {
-                    const alreadyAdded = pc.getSenders().some(s => s.track && s.track.kind === "audio");
-                    if (!alreadyAdded) pc.addTrack(track, localStream);
-                });
-                const offer = await pc.createOffer();
+                const offer = await pc.createOffer({ offerToReceiveAudio: true });
                 await pc.setLocalDescription(offer);
                 await sendRTCSignal({
                     kind: "offer",
@@ -1977,7 +1989,7 @@
                         if (!alreadyAdded) pc.addTrack(track, localStream);
                     });
                 }
-                const answer = await pc.createAnswer();
+                const answer = await pc.createAnswer({ offerToReceiveAudio: true });
                 await pc.setLocalDescription(answer);
                 await sendRTCSignal({
                     kind: "answer",
@@ -2026,7 +2038,7 @@
             const statusEl = document.getElementById("audio-stream-status");
             if (statusEl) statusEl.textContent = "🔊 بلندگو و پخش زنده فعال است";
             renderAudioBridgeStatus();
-            initiateWebRTCCallsToPeers(true);
+            ensureAudioLinksWithPeers(true);
         }
 
         function closeAudioBridge() {
@@ -2043,8 +2055,8 @@
             if (!peersEl || !stateTextEl) return;
 
             stateTextEl.textContent = micEnabled
-                ? "میکروفون شما باز است و صدای شما برای اعضای حاضر در کلاس پخش می‌شود."
-                : "بلندگو فعال است؛ برای صحبت کردن دکمه «میکروفون» را بزنید.";
+                ? "میکروفون شما باز است و بلندگو نیز فعال است (بدون نیاز به باز بودن میکروفون شنونده، صدا شنیده می‌شود)."
+                : "بلندگو فعال است و حتی با میکروفون بسته صدای اعضای کلاس را می‌شنوید؛ برای صحبت کردن دکمه «میکروفون» را بزنید.";
 
             peersEl.innerHTML = list.map(p => `
                 <span class="audio-peer-chip">
@@ -2063,7 +2075,7 @@
                     if (!audioBridgeActive) {
                         openAudioBridge();
                     } else {
-                        await initiateWebRTCCallsToPeers(true);
+                        await ensureAudioLinksWithPeers(true);
                     }
                 } catch (err) {
                     alert("دسترسی به میکروفون داده نشد یا مرورگر اجازه نداد.");
@@ -2073,6 +2085,7 @@
                 micEnabled = false;
                 stopVoiceActivityDetection();
                 cleanupWebRTCConnections();
+                await ensureAudioLinksWithPeers(true);
             }
 
             updateControlButtonsUI();
