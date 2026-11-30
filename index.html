@@ -1095,9 +1095,9 @@
         const DB_BASE_URL = "https://hesami-hashtom-default-rtdb.firebaseio.com";
 
         const STORAGE_KEYS = {
-            ROOMS: "hesami_8th_rooms_rtdb_v1",
-            LOGS: "hesami_8th_attendance_logs_rtdb_v1",
-            SESSION: "hesami_8th_current_session_rtdb_v1"
+            ROOMS: "hesami_8th_rooms_rtdb_v2",
+            LOGS: "hesami_8th_attendance_logs_rtdb_v2",
+            SESSION: "hesami_8th_current_session_rtdb_v2"
         };
 
         const PASSWORDS = {
@@ -1133,6 +1133,7 @@
 
         /* صدای مستقیم WebRTC و اشتراک صفحه با PeerJS */
         let peerConnections = {};
+        let offeredPeers = new Set();
         let processedSignalIds = new Set();
         let roomBroadcastChannel = null;
         let peerInstance = null;
@@ -1279,6 +1280,34 @@
             dbPut("logs", logs);
         }
 
+        function normalizeRoomState(rawState) {
+            const participants = {};
+            const hands = {};
+            let chat = [];
+
+            if (rawState && typeof rawState === "object") {
+                if (rawState.participants && typeof rawState.participants === "object") {
+                    Object.entries(rawState.participants).forEach(([uid, p]) => {
+                        if (p && typeof p === "object") {
+                            participants[uid] = { ...p, id: p.id || uid };
+                        }
+                    });
+                }
+                if (rawState.hands && typeof rawState.hands === "object") {
+                    Object.entries(rawState.hands).forEach(([uid, h]) => {
+                        if (h && typeof h === "object") {
+                            hands[uid] = { ...h, userId: h.userId || uid };
+                        }
+                    });
+                }
+                if (Array.isArray(rawState.chat)) {
+                    chat = rawState.chat;
+                }
+            }
+
+            return { participants, hands, chat };
+        }
+
         async function syncFromCloud() {
             const [remoteRooms, remoteLogs] = await Promise.all([
                 dbGet("rooms"),
@@ -1311,13 +1340,31 @@
                 ]);
 
                 if (roomState && typeof roomState === "object") {
-                    localStorage.setItem(getRoomStateKey(currentRoomId), JSON.stringify(roomState));
+                    const localState = getRoomState(currentRoomId);
+                    const merged = normalizeRoomState({
+                        participants: { ...localState.participants, ...(roomState.participants || {}) },
+                        hands: { ...localState.hands, ...(roomState.hands || {}) },
+                        chat: Array.isArray(roomState.chat) && roomState.chat.length >= localState.chat.length
+                            ? roomState.chat
+                            : localState.chat
+                    });
+                    if (currentUser && localState.participants[currentUser.id]) {
+                        const mine = localState.participants[currentUser.id];
+                        const remoteMine = merged.participants[currentUser.id];
+                        if (!remoteMine || (mine.lastSeen || 0) >= (remoteMine.lastSeen || 0)) {
+                            merged.participants[currentUser.id] = mine;
+                        }
+                    }
+                    localStorage.setItem(getRoomStateKey(currentRoomId), JSON.stringify(merged));
                 }
 
                 renderRoomParticipants();
                 renderRaiseHandQueue();
                 renderChatMessages();
                 renderAudioBridgeStatus();
+                if (micEnabled && localStream) {
+                    await initiateWebRTCCallsToPeers(false);
+                }
                 await pollWebRTCSignals();
                 await handleRemoteShareMeta(shareMeta);
                 if (boardOpen) {
@@ -1637,36 +1684,58 @@
             try {
                 const raw = localStorage.getItem(getRoomStateKey(roomId));
                 if (raw) {
-                    const parsed = JSON.parse(raw);
-                    return {
-                        participants: parsed.participants || {},
-                        hands: parsed.hands || {},
-                        chat: Array.isArray(parsed.chat) ? parsed.chat : []
-                    };
+                    return normalizeRoomState(JSON.parse(raw));
                 }
             } catch (e) {}
             return { participants: {}, hands: {}, chat: [] };
         }
 
-        function saveRoomState(roomId, state) {
-            localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(state));
-            dbPut(`roomStates/${roomId}`, state);
+        async function saveRoomState(roomId, state, options = {}) {
+            const normalized = normalizeRoomState(state);
+            localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(normalized));
+
+            let finalState = normalized;
+            if (options.mergeRemote !== false) {
+                const remote = await dbGet(`roomStates/${roomId}`);
+                if (remote && typeof remote === "object") {
+                    const rNorm = normalizeRoomState(remote);
+                    const mergedParticipants = { ...rNorm.participants, ...normalized.participants };
+                    if (options.removeUserId) {
+                        delete mergedParticipants[options.removeUserId];
+                    }
+                    const mergedHands = { ...rNorm.hands, ...normalized.hands };
+                    if (options.removeUserId) {
+                        delete mergedHands[options.removeUserId];
+                    }
+                    const mergedChat = normalized.chat.length >= rNorm.chat.length ? normalized.chat : rNorm.chat;
+                    finalState = {
+                        participants: mergedParticipants,
+                        hands: mergedHands,
+                        chat: mergedChat
+                    };
+                    localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(finalState));
+                }
+            }
+
+            await dbPut(`roomStates/${roomId}`, finalState);
             if (roomBroadcastChannel) {
                 try {
-                    roomBroadcastChannel.postMessage({ type: "roomStateUpdate", roomId, state });
+                    roomBroadcastChannel.postMessage({ type: "roomStateUpdate", roomId, state: finalState });
                 } catch (e) {}
             }
+            return finalState;
         }
 
         function pruneInactiveParticipants(state) {
+            const norm = normalizeRoomState(state);
             const now = Date.now();
-            Object.keys(state.participants).forEach(uid => {
-                if (now - (state.participants[uid].lastSeen || 0) > 60000) {
-                    delete state.participants[uid];
-                    delete state.hands[uid];
+            Object.keys(norm.participants).forEach(uid => {
+                if (now - (norm.participants[uid].lastSeen || 0) > 90000) {
+                    delete norm.participants[uid];
+                    delete norm.hands[uid];
                 }
             });
-            return state;
+            return norm;
         }
 
         async function enterRoom(roomId) {
@@ -1675,7 +1744,7 @@
 
             const remoteState = await dbGet(`roomStates/${roomId}`);
             if (remoteState && typeof remoteState === "object") {
-                localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(remoteState));
+                localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(normalizeRoomState(remoteState)));
             }
 
             let state = pruneInactiveParticipants(getRoomState(roomId));
@@ -1693,6 +1762,7 @@
             boardOpen = false;
             lastRenderedBoardHash = "";
             lastKnownBroadcasterId = "";
+            offeredPeers.clear();
             processedSignalIds.clear();
 
             if (roomBroadcastChannel) {
@@ -1703,7 +1773,7 @@
                 roomBroadcastChannel.onmessage = (ev) => {
                     if (!ev.data || ev.data.roomId !== currentRoomId) return;
                     if (ev.data.type === "roomStateUpdate") {
-                        localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(ev.data.state));
+                        localStorage.setItem(getRoomStateKey(roomId), JSON.stringify(normalizeRoomState(ev.data.state)));
                         renderRoomParticipants();
                         renderRaiseHandQueue();
                         renderChatMessages();
@@ -1728,7 +1798,7 @@
                 handRaised: false,
                 lastSeen: Date.now()
             };
-            saveRoomState(roomId, state);
+            await saveRoomState(roomId, state);
 
             const logs = getAttendanceLogs();
             const logItem = logs.find(l => l.logId === currentLogId);
@@ -1775,16 +1845,20 @@
             heartbeatTimer = setInterval(sendParticipantHeartbeat, 4000);
         }
 
-        function sendParticipantHeartbeat() {
+        async function sendParticipantHeartbeat() {
             if (!currentRoomId || !currentUser) return;
             let state = pruneInactiveParticipants(getRoomState(currentRoomId));
-            if (state.participants[currentUser.id]) {
-                state.participants[currentUser.id].lastSeen = Date.now();
-                state.participants[currentUser.id].mic = micEnabled;
-                state.participants[currentUser.id].speaking = isCurrentlySpeaking;
-                state.participants[currentUser.id].handRaised = handRaised;
-                saveRoomState(currentRoomId, state);
-            }
+            state.participants[currentUser.id] = {
+                id: currentUser.id,
+                fullName: currentUser.fullName,
+                role: currentUser.role,
+                studentClass: currentUser.studentClass,
+                mic: micEnabled,
+                speaking: isCurrentlySpeaking,
+                handRaised: handRaised,
+                lastSeen: Date.now()
+            };
+            await saveRoomState(currentRoomId, state);
             renderRoomParticipants();
             renderRaiseHandQueue();
             renderAudioBridgeStatus();
@@ -1861,16 +1935,20 @@
                 }
                 audioEl.srcObject = event.streams[0];
                 audioEl.play().catch(() => {});
+                const statusEl = document.getElementById("audio-stream-status");
+                if (statusEl) statusEl.textContent = "🔊 صدای زنده در حال پخش است";
             };
 
             return pc;
         }
 
-        async function initiateWebRTCCallsToPeers() {
+        async function initiateWebRTCCallsToPeers(forceAll = true) {
             if (!currentRoomId || !currentUser || !localStream) return;
             const state = getRoomState(currentRoomId);
             const peerIds = Object.keys(state.participants || {}).filter(id => id !== currentUser.id);
             for (const peerId of peerIds) {
+                if (!forceAll && offeredPeers.has(peerId)) continue;
+                offeredPeers.add(peerId);
                 const pc = ensurePeerConnection(peerId);
                 localStream.getAudioTracks().forEach(track => {
                     const alreadyAdded = pc.getSenders().some(s => s.track && s.track.kind === "audio");
@@ -1920,6 +1998,7 @@
         }
 
         function cleanupWebRTCConnections() {
+            offeredPeers.clear();
             Object.keys(peerConnections).forEach(uid => {
                 try { peerConnections[uid].close(); } catch (e) {}
                 delete peerConnections[uid];
@@ -1947,7 +2026,7 @@
             const statusEl = document.getElementById("audio-stream-status");
             if (statusEl) statusEl.textContent = "🔊 بلندگو و پخش زنده فعال است";
             renderAudioBridgeStatus();
-            initiateWebRTCCallsToPeers();
+            initiateWebRTCCallsToPeers(true);
         }
 
         function closeAudioBridge() {
@@ -1984,7 +2063,7 @@
                     if (!audioBridgeActive) {
                         openAudioBridge();
                     } else {
-                        await initiateWebRTCCallsToPeers();
+                        await initiateWebRTCCallsToPeers(true);
                     }
                 } catch (err) {
                     alert("دسترسی به میکروفون داده نشد یا مرورگر اجازه نداد.");
@@ -1997,7 +2076,7 @@
             }
 
             updateControlButtonsUI();
-            sendParticipantHeartbeat();
+            await sendParticipantHeartbeat();
         }
 
         function startVoiceActivityDetection(stream) {
@@ -2418,7 +2497,7 @@
         }
 
         /* ================= صف اجازه گرفتن ================= */
-        function toggleRaiseHand() {
+        async function toggleRaiseHand() {
             handRaised = !handRaised;
             let state = getRoomState(currentRoomId);
 
@@ -2438,13 +2517,13 @@
                 state.participants[currentUser.id].handRaised = handRaised;
             }
 
-            saveRoomState(currentRoomId, state);
+            await saveRoomState(currentRoomId, state);
             updateControlButtonsUI();
             renderRoomParticipants();
             renderRaiseHandQueue();
         }
 
-        function handleHandQueueAction(targetUserId, action) {
+        async function handleHandQueueAction(targetUserId, action) {
             if (currentUser.role !== "teacher" && currentUser.role !== "owner") return;
             let state = getRoomState(currentRoomId);
             const person = state.hands[targetUserId];
@@ -2462,7 +2541,7 @@
                 state.participants[targetUserId].handRaised = false;
             }
 
-            saveRoomState(currentRoomId, state);
+            await saveRoomState(currentRoomId, state);
             renderRoomParticipants();
             renderRaiseHandQueue();
             renderChatMessages();
@@ -2534,7 +2613,7 @@
         }
 
         /* ================= گفت‌وگوی کلاس ================= */
-        function sendChatMessage(e) {
+        async function sendChatMessage(e) {
             e.preventDefault();
             const input = document.getElementById("chat-input");
             const text = input.value.trim();
@@ -2546,7 +2625,7 @@
                 text,
                 time: formatShamsiNow()
             });
-            saveRoomState(currentRoomId, state);
+            await saveRoomState(currentRoomId, state);
             input.value = "";
             renderChatMessages();
         }
@@ -2578,7 +2657,7 @@
             shareBtn.classList.toggle("active-blue", shareActive);
         }
 
-        function leaveRoom() {
+        async function leaveRoom() {
             if (heartbeatTimer) {
                 clearInterval(heartbeatTimer);
                 heartbeatTimer = null;
@@ -2597,11 +2676,15 @@
             boardOpen = false;
             document.getElementById("blackboard-box").classList.add("hidden");
 
-            if (currentRoomId && currentUser) {
-                const state = getRoomState(currentRoomId);
-                delete state.participants[currentUser.id];
-                delete state.hands[currentUser.id];
-                saveRoomState(currentRoomId, state);
+            const leavingRoomId = currentRoomId;
+            const leavingUserId = currentUser ? currentUser.id : null;
+            currentRoomId = null;
+
+            if (leavingRoomId && leavingUserId) {
+                const state = getRoomState(leavingRoomId);
+                delete state.participants[leavingUserId];
+                delete state.hands[leavingUserId];
+                await saveRoomState(leavingRoomId, state, { removeUserId: leavingUserId });
             }
 
             const logs = getAttendanceLogs();
@@ -2611,13 +2694,12 @@
                 saveAttendanceLogs(logs);
             }
 
-            currentRoomId = null;
             openDashboard();
         }
 
-        function logoutUser() {
+        async function logoutUser() {
             if (currentRoomId) {
-                leaveRoom();
+                await leaveRoom();
             }
 
             if (currentLogId) {
@@ -2647,7 +2729,7 @@
                 .replace(/"/g, "&quot;");
         }
 
-        syncPollingTimer = setInterval(syncFromCloud, 4000);
+        syncPollingTimer = setInterval(syncFromCloud, 3000);
 
         window.addEventListener("storage", (event) => {
             if (event.key === STORAGE_KEYS.ROOMS && currentUser && !currentRoomId) {
